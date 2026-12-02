@@ -56,8 +56,8 @@ $documentCount = (int) mysqli_fetch_assoc(mysqli_query($conn, $documentQuery))['
 
 // Pengisian kuota per unit agar admin tahu realisasi penerimaan.
 $quotaQuery = mysqli_query($conn, "SELECT u.kode_unit,u.nama_unit,u.jenjang,q.kuota_internal,q.kuota_eksternal,q.internal_dibuka,q.eksternal_dibuka,q.th_ajaran,
-    (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=u.kode_unit AND p.th_ajaran=q.th_ajaran AND p.jalur_pendaftaran='internal' AND p.status_ppdb NOT IN ('ditolak','data_lama')) AS internal_terisi,
-    (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=u.kode_unit AND p.th_ajaran=q.th_ajaran AND p.jalur_pendaftaran='eksternal' AND p.status_ppdb NOT IN ('ditolak','data_lama')) AS eksternal_terisi,
+    (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=u.kode_unit AND p.th_ajaran=q.th_ajaran AND p.jalur_pendaftaran='internal' AND p.status_ppdb NOT IN ('ditolak','nonaktif','data_lama')) AS internal_terisi,
+    (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=u.kode_unit AND p.th_ajaran=q.th_ajaran AND p.jalur_pendaftaran='eksternal' AND p.status_ppdb NOT IN ('ditolak','nonaktif','data_lama')) AS eksternal_terisi,
     (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=u.kode_unit AND p.th_ajaran=q.th_ajaran AND p.status_ppdb='diterima') AS diterima
     FROM tb_unit_pendidikan u LEFT JOIN tb_pengaturan_ppdb q ON q.kode_unit=u.kode_unit".($adminUnitCode === '' ? '' : " WHERE u.kode_unit='".$escapedUnitCode."'")." ORDER BY FIELD(u.jenjang,'KB','TPA','TK','SD','SMP'),q.th_ajaran DESC");
 $quotaRows = [];
@@ -129,7 +129,7 @@ while ($row = mysqli_fetch_assoc($unitListQuery)) {
         'stages' => array_fill_keys($unitStageKeys, 0),
     ];
 }
-$unitStageQuery = mysqli_query($conn, "SELECT kode_unit,status_ppdb,COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit IS NOT NULL AND status_ppdb<>'data_lama'".($adminUnitCode === '' ? '' : " AND kode_unit='".$escapedUnitCode."'").' GROUP BY kode_unit,status_ppdb');
+$unitStageQuery = mysqli_query($conn, "SELECT kode_unit,status_ppdb,COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit IS NOT NULL AND status_ppdb NOT IN ('data_lama','nonaktif')".($adminUnitCode === '' ? '' : " AND kode_unit='".$escapedUnitCode."'").' GROUP BY kode_unit,status_ppdb');
 while ($row = mysqli_fetch_assoc($unitStageQuery)) {
     if (!isset($unitStageRows[$row['kode_unit']])) {
         continue;
@@ -148,7 +148,7 @@ $chainUnits = [];
 foreach ($quotaProgress as $unit) {
     $perDay = ['internal' => [], 'eksternal' => []];
     $before = ['internal' => 0, 'eksternal' => 0];
-    $chainQuery = mysqli_prepare($conn, "SELECT jalur_pendaftaran,tgl_daftar,COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND status_ppdb NOT IN ('ditolak','data_lama') GROUP BY jalur_pendaftaran,tgl_daftar");
+    $chainQuery = mysqli_prepare($conn, "SELECT jalur_pendaftaran,tgl_daftar,COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND status_ppdb NOT IN ('ditolak','nonaktif','data_lama') GROUP BY jalur_pendaftaran,tgl_daftar");
     mysqli_stmt_bind_param($chainQuery, 'ss', $unit['code'], $unit['year']);
     mysqli_stmt_execute($chainQuery);
     $chainResult = mysqli_stmt_get_result($chainQuery);
@@ -303,7 +303,7 @@ $recentRegistrants = array_column(array_slice($dailyProgress, -7), 'registrants'
 $previousRegistrants = array_column(array_slice($dailyProgress, -14, 7), 'registrants');
 $weekRegistrants = array_sum($recentRegistrants);
 $weekDelta = $weekRegistrants - array_sum($previousRegistrants);
-$activeRegistrations = $totalRegistrations - (int) ($funnelCounts['data_lama'] ?? 0);
+$activeRegistrations = $totalRegistrations - (int) ($funnelCounts['data_lama'] ?? 0) - (int) ($funnelCounts['nonaktif'] ?? 0);
 $acceptanceRate = $activeRegistrations > 0 ? (int) round($acceptedCount / $activeRegistrations * 100) : 0;
 $actionableBreakdown = [];
 foreach (['pembayaran_diperiksa', 'formulir_terisi'] as $key) {

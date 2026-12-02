@@ -51,7 +51,7 @@ if (isset($_GET['internal'])) {
     }
 }
 
-$offerResult = mysqli_query($conn, "SELECT q.kode_unit,q.th_ajaran,q.kuota_internal,q.kuota_eksternal,".ppdb_internal_open_condition_sql($conn)." AS internal_dibuka,".ppdb_route_open_sql($conn, 'eksternal_dibuka').",".ppdb_schedule_columns_sql($conn).",q.biaya_pendaftaran,q.nomor_antrian_terakhir,q.bank_nama,q.nomor_rekening,q.nama_pemilik_rekening,q.masa_pembayaran_hari,u.nama_unit,u.jenjang,(SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=q.kode_unit AND p.th_ajaran=q.th_ajaran AND p.jalur_pendaftaran='eksternal' AND p.status_ppdb NOT IN ('ditolak','data_lama')) AS eksternal_terisi FROM tb_pengaturan_ppdb q JOIN tb_unit_pendidikan u ON u.kode_unit=q.kode_unit ORDER BY q.th_ajaran,FIELD(u.jenjang,'KB','TPA','TK','SD','SMP')");
+    $offerResult = mysqli_query($conn, "SELECT q.kode_unit,q.th_ajaran,q.kuota_internal,q.kuota_eksternal,".ppdb_internal_open_condition_sql($conn)." AS internal_dibuka,".ppdb_route_open_sql($conn, 'eksternal_dibuka').",".ppdb_schedule_columns_sql($conn).",q.biaya_pendaftaran,q.nomor_antrian_terakhir,q.bank_nama,q.nomor_rekening,q.nama_pemilik_rekening,q.masa_pembayaran_hari,u.nama_unit,u.jenjang,(SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=q.kode_unit AND p.th_ajaran=q.th_ajaran AND p.jalur_pendaftaran='eksternal' AND p.status_ppdb NOT IN ('ditolak','nonaktif','data_lama')) AS eksternal_terisi FROM tb_pengaturan_ppdb q JOIN tb_unit_pendidikan u ON u.kode_unit=q.kode_unit ORDER BY q.th_ajaran,FIELD(u.jenjang,'KB','TPA','TK','SD','SMP')");
 $openOffers = [];
 $fullOffers = [];
 // Semua unit tetap tampil di pilihan; unit yang belum dibuka, sudah ditutup, atau penuh memunculkan popup.
@@ -187,7 +187,7 @@ $selectedAcademicYear = '';
 if ($tokenEntryRequested) {
     $internalTokenId = filter_var($_SESSION[$internalSessionKey] ?? null, FILTER_VALIDATE_INT);
     if ($internalTokenId !== false && $internalTokenId !== null && $internalTokenId > 0) {
-        $internalQuery = mysqli_prepare($conn, "SELECT t.id,t.kode_unit,t.th_ajaran,t.used_at,t.revoked_at,q.kuota_internal,".ppdb_internal_open_condition_sql($conn)." AS internal_dibuka,".ppdb_schedule_columns_sql($conn).",q.biaya_pendaftaran,q.bank_nama,q.nomor_rekening,q.nama_pemilik_rekening,q.masa_pembayaran_hari,u.nama_unit,u.jenjang,(SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=t.kode_unit AND p.th_ajaran=t.th_ajaran AND p.jalur_pendaftaran='internal' AND p.status_ppdb NOT IN ('ditolak','data_lama')) AS internal_terisi FROM tb_token_internal t JOIN tb_pengaturan_ppdb q ON q.kode_unit=t.kode_unit AND q.th_ajaran=t.th_ajaran JOIN tb_unit_pendidikan u ON u.kode_unit=t.kode_unit WHERE t.id=? LIMIT 1");
+        $internalQuery = mysqli_prepare($conn, "SELECT t.id,t.kode_unit,t.th_ajaran,t.used_at,t.revoked_at,q.kuota_internal,".ppdb_internal_open_condition_sql($conn)." AS internal_dibuka,".ppdb_schedule_columns_sql($conn).",q.biaya_pendaftaran,q.bank_nama,q.nomor_rekening,q.nama_pemilik_rekening,q.masa_pembayaran_hari,u.nama_unit,u.jenjang,(SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=t.kode_unit AND p.th_ajaran=t.th_ajaran AND p.jalur_pendaftaran='internal' AND p.status_ppdb NOT IN ('ditolak','nonaktif','data_lama')) AS internal_terisi FROM tb_token_internal t JOIN tb_pengaturan_ppdb q ON q.kode_unit=t.kode_unit AND q.th_ajaran=t.th_ajaran JOIN tb_unit_pendidikan u ON u.kode_unit=t.kode_unit WHERE t.id=? LIMIT 1");
         mysqli_stmt_bind_param($internalQuery, 'i', $internalTokenId);
         mysqli_stmt_execute($internalQuery);
         $internalCode = mysqli_fetch_assoc(mysqli_stmt_get_result($internalQuery));
@@ -425,7 +425,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'valid
             }
             $duplicateQuery = mysqli_prepare($conn, "SELECT no_hp_pendaftar FROM tb_pendaftaran
                 WHERE kode_unit=? AND th_ajaran=? AND tgl_lahir=? AND jenis_kelamin=?
-                    AND status_ppdb NOT IN ('ditolak','data_lama')
+                    AND status_ppdb NOT IN ('ditolak','nonaktif','data_lama')
                 FOR UPDATE");
             mysqli_stmt_bind_param($duplicateQuery, 'ssss', $unitCode, $academicYear, $birthDate, $gender);
             mysqli_stmt_execute($duplicateQuery);
@@ -444,7 +444,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'valid
                 $unitName = (string) ($routeOffer['nama_unit'] ?? 'unit yang dipilih');
                 throw new RuntimeException('Data tanggal lahir, jenis kelamin, dan nomor WhatsApp pendaftar ini sudah terdaftar di unit '.$unitName.' untuk tahun ajaran '.$academicYear.'. Pendaftaran duplikat tidak dapat diproses. Hubungi panitia jika Anda memerlukan bantuan.');
             }
-            $countRegistrations = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND jalur_pendaftaran=? AND status_ppdb NOT IN ('ditolak','data_lama')");
+            $countRegistrations = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND jalur_pendaftaran=? AND status_ppdb NOT IN ('ditolak','nonaktif','data_lama')");
             mysqli_stmt_bind_param($countRegistrations, 'sss', $unitCode, $academicYear, $routeType);
             mysqli_stmt_execute($countRegistrations);
             $registrationCount = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($countRegistrations))['total'];

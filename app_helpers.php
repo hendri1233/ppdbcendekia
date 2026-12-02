@@ -141,7 +141,7 @@ function ppdb_level_quotas(mysqli $conn, string $unitCode, string $academicYear)
             $levels[$row['tingkat_kelas']]['eksternal'][0] = (int) $row['kuota_eksternal'];
         }
     }
-    $count = mysqli_prepare($conn, "SELECT tingkat_kelas,jalur_pendaftaran,COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND tingkat_kelas IS NOT NULL AND status_ppdb NOT IN ('ditolak','data_lama') GROUP BY tingkat_kelas,jalur_pendaftaran");
+    $count = mysqli_prepare($conn, "SELECT tingkat_kelas,jalur_pendaftaran,COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND tingkat_kelas IS NOT NULL AND status_ppdb NOT IN ('ditolak','nonaktif','data_lama') GROUP BY tingkat_kelas,jalur_pendaftaran");
     mysqli_stmt_bind_param($count, 'ss', $unitCode, $academicYear);
     mysqli_stmt_execute($count);
     $result = mysqli_stmt_get_result($count);
@@ -183,7 +183,7 @@ function ppdb_gender_quotas(mysqli $conn, string $unitCode, string $academicYear
             $quotas[$row['jenis_kelamin']]['eksternal'][0] = (int) $row['kuota_eksternal'];
         }
     }
-    $count = mysqli_prepare($conn, "SELECT jenis_kelamin,jalur_pendaftaran,COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND status_ppdb NOT IN ('ditolak','data_lama') GROUP BY jenis_kelamin,jalur_pendaftaran");
+    $count = mysqli_prepare($conn, "SELECT jenis_kelamin,jalur_pendaftaran,COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND status_ppdb NOT IN ('ditolak','nonaktif','data_lama') GROUP BY jenis_kelamin,jalur_pendaftaran");
     mysqli_stmt_bind_param($count, 'ss', $unitCode, $academicYear);
     mysqli_stmt_execute($count);
     $result = mysqli_stmt_get_result($count);
@@ -678,6 +678,13 @@ function ppdb_status_catalog(): array
             'step' => 5,
             'tone' => 'danger',
             'public' => 'Pendaftaran Anda memerlukan tindak lanjut. Hubungi panitia SPMB.',
+        ],
+        'nonaktif' => [
+            'label' => 'Tidak dilanjutkan',
+            'short' => 'Nonaktif',
+            'step' => 0,
+            'tone' => 'neutral',
+            'public' => 'Pendaftaran ini sedang tidak aktif. Silakan hubungi panitia SPMB.',
         ],
         'data_lama' => [
             'label' => 'Data arsip lama',

@@ -35,6 +35,7 @@ $statusOptions = [
     'diterima' => 'Diterima',
     'daftar_tunggu' => 'Daftar tunggu',
     'ditolak' => 'Perlu tindakan',
+    'nonaktif' => 'Tidak dilanjutkan',
     'data_lama' => 'Arsip lama',
 ];
 if ($selectedStatus !== '' && !isset($statusOptions[$selectedStatus])) {
@@ -75,6 +76,9 @@ if (in_array($selectedTrack, ['prestasi', 'umum'], true)) {
 if ($onlyDuplicates) {
     $conditions[] = "p.status_ppdb<>'data_lama'";
     $conditions[] = $duplicateSql;
+}
+if ($selectedStatus !== 'nonaktif') {
+    $conditions[] = "p.status_ppdb<>'nonaktif'";
 }
 $whereSql = $conditions ? ' WHERE '.implode(' AND ', $conditions) : '';
 
@@ -157,7 +161,7 @@ if ($selectedYear !== '') {
     $countConditions[] = 'th_ajaran = ?';
     $countParameters[] = $selectedYear;
 }
-$countStatement = mysqli_prepare($conn, "SELECT SUM(status_ppdb='menunggu_kontak') AS menunggu_kontak, SUM(status_pembayaran='menunggu_verifikasi') AS pembayaran_diperiksa, SUM(status_ppdb<>'data_lama') AS total_aktif, SUM(status_ppdb='formulir_terisi') AS formulir_masuk, SUM(status_ppdb='diterima') AS diterima, SUM(status_ppdb IN ('formulir_terisi','diterima','daftar_tunggu') AND status_data<>'terverifikasi' AND COALESCE(revisi_dibuka,0)=0) AS belum_cek_kk FROM tb_pendaftaran".($countConditions ? ' WHERE '.implode(' AND ', $countConditions) : ''));
+$countStatement = mysqli_prepare($conn, "SELECT SUM(status_ppdb='menunggu_kontak') AS menunggu_kontak, SUM(status_pembayaran='menunggu_verifikasi' AND status_ppdb<>'nonaktif') AS pembayaran_diperiksa, SUM(status_ppdb NOT IN ('data_lama','nonaktif')) AS total_aktif, SUM(status_ppdb='formulir_terisi') AS formulir_masuk, SUM(status_ppdb='diterima') AS diterima, SUM(status_ppdb IN ('formulir_terisi','diterima','daftar_tunggu') AND status_data<>'terverifikasi' AND COALESCE(revisi_dibuka,0)=0) AS belum_cek_kk FROM tb_pendaftaran".($countConditions ? ' WHERE '.implode(' AND ', $countConditions) : ''));
 if ($countParameters) {
     mysqli_stmt_bind_param($countStatement, str_repeat('s', count($countParameters)), ...$countParameters);
 }

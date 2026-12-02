@@ -329,7 +329,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             mysqli_stmt_get_result($settingLock);
             mysqli_stmt_close($settingLock);
 
-            $reservedQuery = mysqli_prepare($conn, "SELECT jalur_pendaftaran,COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND status_ppdb NOT IN ('ditolak','data_lama') GROUP BY jalur_pendaftaran");
+            $reservedQuery = mysqli_prepare($conn, "SELECT jalur_pendaftaran,COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND status_ppdb NOT IN ('ditolak','nonaktif','data_lama') GROUP BY jalur_pendaftaran");
             mysqli_stmt_bind_param($reservedQuery, 'ss', $unitCode, $academicYear);
             mysqli_stmt_execute($reservedQuery);
             $reserved = ['internal' => 0, 'eksternal' => 0];
@@ -417,8 +417,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $settings = mysqli_query($conn, "SELECT c.*,u.nama_unit,u.jenjang,
-    (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=c.kode_unit AND p.th_ajaran=c.th_ajaran AND p.jalur_pendaftaran='internal' AND p.status_ppdb NOT IN ('ditolak','data_lama')) AS internal_terisi,
-    (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=c.kode_unit AND p.th_ajaran=c.th_ajaran AND p.jalur_pendaftaran='eksternal' AND p.status_ppdb NOT IN ('ditolak','data_lama')) AS eksternal_terisi,
+    (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=c.kode_unit AND p.th_ajaran=c.th_ajaran AND p.jalur_pendaftaran='internal' AND p.status_ppdb NOT IN ('ditolak','nonaktif','data_lama')) AS internal_terisi,
+    (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=c.kode_unit AND p.th_ajaran=c.th_ajaran AND p.jalur_pendaftaran='eksternal' AND p.status_ppdb NOT IN ('ditolak','nonaktif','data_lama')) AS eksternal_terisi,
     (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=c.kode_unit AND p.th_ajaran=c.th_ajaran AND p.jalur_pendaftaran='internal' AND p.status_ppdb='diterima') AS internal_diterima,
     (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=c.kode_unit AND p.th_ajaran=c.th_ajaran AND p.jalur_pendaftaran='eksternal' AND p.status_ppdb='diterima') AS eksternal_diterima
     ,(SELECT COUNT(*) FROM tb_token_internal t WHERE t.kode_unit=c.kode_unit AND t.th_ajaran=c.th_ajaran AND t.used_at IS NULL AND t.revoked_at IS NULL) AS internal_token_belum_digunakan

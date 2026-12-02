@@ -113,7 +113,7 @@ function ai_knowledge_base(mysqli $conn): string
     $lines[] = '# Unit pendidikan dan SPMB '.$year.' (jalur umum)';
     $result = mysqli_query($conn, "SELECT u.kode_unit,u.nama_unit,u.jenjang,u.npsn,u.email,u.alamat,p.tagline,p.description_html,p.phone,
         q.kuota_eksternal,".ppdb_route_open_sql($conn, 'eksternal_dibuka').",".ppdb_schedule_columns_sql($conn).",q.biaya_pendaftaran,
-        (SELECT COUNT(*) FROM tb_pendaftaran r WHERE r.kode_unit=u.kode_unit AND r.th_ajaran=q.th_ajaran AND r.jalur_pendaftaran='eksternal' AND r.status_ppdb NOT IN ('ditolak','data_lama')) AS terisi
+        (SELECT COUNT(*) FROM tb_pendaftaran r WHERE r.kode_unit=u.kode_unit AND r.th_ajaran=q.th_ajaran AND r.jalur_pendaftaran='eksternal' AND r.status_ppdb NOT IN ('ditolak','nonaktif','data_lama')) AS terisi
         FROM tb_unit_pendidikan u
         LEFT JOIN tb_cms_unit_profiles p ON p.kode_unit=u.kode_unit
         LEFT JOIN tb_pengaturan_ppdb q ON q.kode_unit=u.kode_unit AND q.th_ajaran='".$year."'

@@ -40,7 +40,7 @@ if (rtrim($requestPath, '/') !== $canonicalPath) {
 
 // Status SPMB jalur umum unit ini untuk tahun ajaran aktif.
 $quotaStmt = mysqli_prepare($conn, "SELECT q.kuota_eksternal,".ppdb_route_open_sql($conn, 'eksternal_dibuka').",".ppdb_schedule_columns_sql($conn).",
-    (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=q.kode_unit AND p.th_ajaran=q.th_ajaran AND p.jalur_pendaftaran='eksternal' AND p.status_ppdb NOT IN ('ditolak','data_lama')) AS terisi
+    (SELECT COUNT(*) FROM tb_pendaftaran p WHERE p.kode_unit=q.kode_unit AND p.th_ajaran=q.th_ajaran AND p.jalur_pendaftaran='eksternal' AND p.status_ppdb NOT IN ('ditolak','nonaktif','data_lama')) AS terisi
     FROM tb_pengaturan_ppdb q WHERE q.kode_unit=? AND q.th_ajaran=? LIMIT 1");
 $year = PUBLIC_PPDB_YEAR;
 mysqli_stmt_bind_param($quotaStmt, 'ss', $code, $year);

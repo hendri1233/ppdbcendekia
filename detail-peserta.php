@@ -228,6 +228,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 mysqli_rollback($conn);
                 $error = $exception instanceof RuntimeException ? $exception->getMessage() : 'Status pembayaran belum dapat diperbarui.';
             }
+        } elseif ($action === 'deactivate_registration') {
+            $deactivate = mysqli_prepare($conn, "UPDATE tb_pendaftaran SET status_ppdb_sebelumnya=status_ppdb,status_ppdb='nonaktif',revisi_dibuka=0 WHERE id_pendaftaran=? AND status_ppdb NOT IN ('nonaktif','ditolak','data_lama')");
+            mysqli_stmt_bind_param($deactivate, 's', $registrationId);
+            if (mysqli_stmt_execute($deactivate) && mysqli_stmt_affected_rows($deactivate) === 1) {
+                $notice = 'Pendaftaran dinonaktifkan. Data dan token tetap tersimpan, kuota dilepas.';
+            } else {
+                $error = 'Pendaftaran tidak dapat dinonaktifkan dari status saat ini.';
+            }
+            mysqli_stmt_close($deactivate);
+        } elseif ($action === 'reactivate_registration') {
+            try {
+                mysqli_begin_transaction($conn);
+                $lock = mysqli_prepare($conn, 'SELECT p.status_ppdb,p.status_ppdb_sebelumnya,p.kode_unit,p.th_ajaran,p.jalur_pendaftaran,p.jenis_kelamin,p.tingkat_kelas,c.kuota_internal,c.kuota_eksternal FROM tb_pendaftaran p LEFT JOIN tb_pengaturan_ppdb c ON c.kode_unit=p.kode_unit AND c.th_ajaran=p.th_ajaran WHERE p.id_pendaftaran=? FOR UPDATE');
+                mysqli_stmt_bind_param($lock, 's', $registrationId);
+                mysqli_stmt_execute($lock);
+                $locked = mysqli_fetch_assoc(mysqli_stmt_get_result($lock));
+                mysqli_stmt_close($lock);
+                $restoreStatus = (string) ($locked['status_ppdb_sebelumnya'] ?? '');
+                if (!$locked || $locked['status_ppdb'] !== 'nonaktif' || !in_array($restoreStatus, ['menunggu_kontak','menunggu_pembayaran','pembayaran_diperiksa','pembayaran_terverifikasi','menunggu_formulir','formulir_terisi','diterima','daftar_tunggu'], true)) {
+                    throw new RuntimeException('Status pendaftaran sebelumnya tidak tersedia untuk diaktifkan kembali.');
+                }
+                $slotQuery = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND jalur_pendaftaran=? AND status_ppdb NOT IN ('ditolak','nonaktif','data_lama')");
+                mysqli_stmt_bind_param($slotQuery, 'sss', $locked['kode_unit'], $locked['th_ajaran'], $locked['jalur_pendaftaran']);
+                mysqli_stmt_execute($slotQuery);
+                $used = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($slotQuery))['total'];
+                mysqli_stmt_close($slotQuery);
+                $quota = (int) ($locked['jalur_pendaftaran'] === 'internal' ? $locked['kuota_internal'] : $locked['kuota_eksternal']);
+                if ($used >= $quota) {
+                    throw new RuntimeException('Kuota jalur ini sudah penuh. Tambah kuota sebelum mengaktifkan kembali pendaftaran.');
+                }
+                if (in_array($locked['jenis_kelamin'], ppdb_full_levels(ppdb_gender_quotas($conn, $locked['kode_unit'], $locked['th_ajaran']), $locked['jalur_pendaftaran']), true)) {
+                    throw new RuntimeException('Kuota jenis kelamin ini sudah penuh. Tambah kuota sebelum mengaktifkan kembali pendaftaran.');
+                }
+                $level = trim((string) ($locked['tingkat_kelas'] ?? ''));
+                if ($level !== '') {
+                    $levelQuotas = ppdb_level_quotas($conn, $locked['kode_unit'], $locked['th_ajaran']);
+                    $levelQuota = (int) ($levelQuotas[$level][$locked['jalur_pendaftaran']][0] ?? 0);
+                    $levelUsed = (int) ($levelQuotas[$level][$locked['jalur_pendaftaran']][1] ?? 0);
+                    if ($levelQuota > 0 && $levelUsed >= $levelQuota) {
+                        throw new RuntimeException('Kuota tingkat '.$level.' sudah penuh. Tambah kuota sebelum mengaktifkan kembali pendaftaran.');
+                    }
+                }
+                $update = mysqli_prepare($conn, 'UPDATE tb_pendaftaran SET status_ppdb=?,status_ppdb_sebelumnya=NULL WHERE id_pendaftaran=? AND status_ppdb=\'nonaktif\'');
+                mysqli_stmt_bind_param($update, 'ss', $restoreStatus, $registrationId);
+                mysqli_stmt_execute($update);
+                mysqli_stmt_close($update);
+                mysqli_commit($conn);
+                enqueue_google_sheets_registration($conn, $registrationId);
+                $notice = 'Pendaftaran diaktifkan kembali pada tahap sebelumnya. Token internal tetap terhubung.';
+            } catch (Throwable $exception) {
+                mysqli_rollback($conn);
+                $error = $exception instanceof RuntimeException ? $exception->getMessage() : 'Pendaftaran belum dapat diaktifkan kembali.';
+            }
         } elseif ($action === 'reopen_registration') {
             try {
                 mysqli_begin_transaction($conn);
@@ -241,7 +294,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 // Pendaftaran yang ditolak tidak memakai slot, jadi membukanya perlu slot kosong.
-                $slotQuery = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND jalur_pendaftaran=? AND status_ppdb NOT IN ('ditolak','data_lama')");
+                $slotQuery = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM tb_pendaftaran WHERE kode_unit=? AND th_ajaran=? AND jalur_pendaftaran=? AND status_ppdb NOT IN ('ditolak','nonaktif','data_lama')");
                 mysqli_stmt_bind_param($slotQuery, 'sss', $locked['kode_unit'], $locked['th_ajaran'], $locked['jalur_pendaftaran']);
                 mysqli_stmt_execute($slotQuery);
                 $slotsUsed = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($slotQuery))['total'];
@@ -668,6 +721,22 @@ require 'admin_header.php';
 
 <?php $paymentAwaitingReview = $latestPayment && $latestPayment['status_verifikasi'] === 'menunggu_verifikasi' && $participant['status_pembayaran'] === 'menunggu_verifikasi'; ?>
     <section class="detail-panel wide workflow-panel">
+        <?php if ($participant['status_ppdb'] === 'nonaktif') { ?>
+            <p class="workflow-hint">Pendaftaran dinonaktifkan dan tidak memakai kuota. Data, berkas, serta token internal tetap tersimpan.</p>
+            <form method="post" class="workflow-actions" data-confirm="Aktifkan kembali pendaftaran ini? Sistem akan memeriksa kuota dan mengembalikannya ke tahap sebelumnya.">
+                <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
+                <input type="hidden" name="id" value="<?php echo h($registrationId); ?>">
+                <input type="hidden" name="workflow_action" value="reactivate_registration">
+                <button class="button-primary" type="submit">Aktifkan kembali</button>
+            </form>
+        <?php } elseif (!in_array($participant['status_ppdb'], ['ditolak','data_lama'], true)) { ?>
+            <form method="post" class="workflow-actions" data-confirm="Nonaktifkan pendaftaran ini? Data dan token tetap tersimpan, tetapi kuotanya dilepas.">
+                <input type="hidden" name="csrf_token" value="<?php echo h(csrf_token()); ?>">
+                <input type="hidden" name="id" value="<?php echo h($registrationId); ?>">
+                <input type="hidden" name="workflow_action" value="deactivate_registration">
+                <button class="button-secondary" type="submit">Nonaktifkan pendaftaran &amp; lepaskan kuota</button>
+            </form>
+        <?php } ?>
         <h2>Alur penerimaan</h2>
         <div class="workflow-summary">
             <div><span>Status SPMB</span><strong class="tone-<?php echo h($statusInfo['tone']); ?>"><?php echo h($statusInfo['label']); ?></strong></div>
