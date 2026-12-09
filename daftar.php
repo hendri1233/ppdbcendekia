@@ -661,7 +661,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'valid
                         <div class="section-heading">
                             <div><p class="route-tag">Pendaftaran</p><h2 id="data-title">Data dasar ananda &amp; pendaftar</h2><p>Pilih unit, lalu isi tujuh data awal. NIK dan dokumen menyusul setelah pembayaran.</p></div>
                         </div>
-                        <p class="contact-notice">Ayah/Bunda, sebelum mengisi data, mohon simpan terlebih dahulu nomor WhatsApp resmi SPMB Cendekia <a href="<?php echo h(ppdb_admin_whatsapp_url()); ?>" target="_blank" rel="noopener"><?php echo h(ppdb_admin_whatsapp_display()); ?></a> untuk menghindari penipuan yang mengatasnamakan sekolah.</p>
                         <div class="field-grid">
                             <?php $tkSelected = ($routeOffer['jenjang'] ?? '') === 'TK'; ?>
                             <div class="field<?php echo $tkSelected ? '' : ' field-wide'; ?>" data-unit-field>
@@ -741,7 +740,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'valid
                             <?php if ($routeBrochure !== '') { ?><button type="button" class="brochure-trigger" data-brochure-open data-brochure-auto<?php echo $routeBrochure; ?>>Lihat brosur unit</button><?php } ?>
                         </div>
                     </div>
-                    <p class="contact-notice">Ayah/Bunda, sebelum mengisi data, mohon simpan terlebih dahulu nomor WhatsApp resmi SPMB Cendekia <a href="<?php echo h(ppdb_admin_whatsapp_url()); ?>" target="_blank" rel="noopener"><?php echo h(ppdb_admin_whatsapp_display()); ?></a> untuk menghindari penipuan yang mengatasnamakan sekolah.</p>
                 </section>
 
                 <?php if ($errors) { ?>
