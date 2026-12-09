@@ -47,7 +47,7 @@ $canUpload = $registration['status_ppdb'] === 'menunggu_pembayaran'
 if (!$canUpload) {
     return_to_applicant_status($registrationId, $receiptToken, 'Bukti hanya dapat diunggah sebelum status pembayaran selesai.');
 }
-if ($registration['tanggal_batas_bayar'] && $registration['tanggal_batas_bayar'] < date('Y-m-d')) {
+if ($registration['tanggal_batas_bayar'] && $registration['tanggal_batas_bayar'] < ppdb_now_wib()) {
     return_to_applicant_status($registrationId, $receiptToken, 'Batas pembayaran sudah lewat. Hubungi panitia.');
 }
 

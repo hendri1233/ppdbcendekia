@@ -227,12 +227,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $bankName = PPDB_BANK_NAME;
     $accountNumber = trim($_POST['nomor_rekening'] ?? '');
     $accountName = trim($_POST['nama_pemilik_rekening'] ?? '');
-    // Batas pembayaran berupa tanggal tetap untuk semua pendaftar unit dan tahun ini.
+    // Batas pembayaran berupa tanggal dan jam WIB untuk semua pendaftar unit dan tahun ini.
     $hasPaymentDate = ppdb_column_exists($conn, 'tb_pengaturan_ppdb', 'batas_pembayaran');
     $rawPaymentDate = is_string($_POST['batas_pembayaran'] ?? null) ? trim($_POST['batas_pembayaran']) : '';
-    $parsedPaymentDate = $rawPaymentDate === '' ? null : DateTimeImmutable::createFromFormat('!Y-m-d', $rawPaymentDate);
-    $paymentDate = $parsedPaymentDate ? $parsedPaymentDate->format('Y-m-d') : null;
-    // Tanggal lama yang sudah lewat boleh tetap disimpan saat mengubah isian lain.
+    $parsedPaymentDate = $rawPaymentDate === '' ? null : DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $rawPaymentDate, new DateTimeZone('Asia/Jakarta'));
+    $paymentDateParseErrors = DateTimeImmutable::getLastErrors();
+    if ($parsedPaymentDate && (($paymentDateParseErrors && ($paymentDateParseErrors['warning_count'] || $paymentDateParseErrors['error_count'])) || $parsedPaymentDate->format('Y-m-d\\TH:i') !== $rawPaymentDate)) {
+        $parsedPaymentDate = false;
+    }
+    $paymentDate = $parsedPaymentDate ? $parsedPaymentDate->format('Y-m-d H:i:s') : null;
+    // Tenggat lama yang sudah lewat boleh tetap disimpan saat mengubah isian lain.
     $settingsDates = [];
     if ($hasPaymentDate && is_string($unitCode) && is_string($academicYear)) {
         $storedDate = mysqli_prepare($conn, 'SELECT batas_pembayaran FROM tb_pengaturan_ppdb WHERE kode_unit=? AND th_ajaran=? LIMIT 1');
@@ -240,6 +244,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         mysqli_stmt_execute($storedDate);
         $settingsDates[$unitCode.'|'.$academicYear] = (string) (mysqli_fetch_assoc(mysqli_stmt_get_result($storedDate))['batas_pembayaran'] ?? '');
         mysqli_stmt_close($storedDate);
+        if ($paymentDate !== null && substr($paymentDate, 0, 16) === substr($settingsDates[$unitCode.'|'.$academicYear], 0, 16)) {
+            $paymentDate = $settingsDates[$unitCode.'|'.$academicYear];
+        }
     }
     $paymentDays = $hasPaymentDate ? 7 : filter_var($_POST['masa_pembayaran_hari'] ?? null, FILTER_VALIDATE_INT);
     $syncedPayments = 0;
@@ -307,11 +314,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!$hasPaymentDate && ($paymentDays === false || $paymentDays < 1 || $paymentDays > 30)) {
         $error = 'Masa pembayaran harus antara 1 dan 30 hari.';
     } elseif ($hasPaymentDate && $parsedPaymentDate === false) {
-        $error = 'Format tanggal batas pembayaran tidak valid.';
+        $error = 'Format tanggal dan jam batas pembayaran tidak valid.';
     } elseif ($hasPaymentDate && (float) $feeInput > 0 && $paymentDate === null) {
         $error = 'Tentukan tanggal batas pembayaran untuk unit yang memungut biaya.';
-    } elseif ($hasPaymentDate && $paymentDate !== null && $paymentDate < date('Y-m-d') && $paymentDate !== (string) ($settingsDates[$unitCode.'|'.$academicYear] ?? '')) {
-        $error = 'Tanggal batas pembayaran tidak boleh sebelum hari ini.';
+    } elseif ($hasPaymentDate && $paymentDate !== null && $paymentDate < ppdb_now_wib() && $paymentDate !== (string) ($settingsDates[$unitCode.'|'.$academicYear] ?? '')) {
+        $error = 'Batas pembayaran tidak boleh sebelum waktu sekarang.';
     } elseif (strlen($bankName) > 80 || strlen($accountNumber) > 50 || strlen($accountName) > 120) {
         $error = 'Data rekening melebihi batas karakter.';
     } elseif ((float) $feeInput > 0 && ($accountNumber === '' || $accountName === '')) {
@@ -435,7 +442,7 @@ while ($setting = mysqli_fetch_assoc($settings)) {
         'nomor_rekening' => $setting['nomor_rekening'],
         'nama_pemilik_rekening' => $setting['nama_pemilik_rekening'],
         'masa_pembayaran_hari' => (int) $setting['masa_pembayaran_hari'],
-        'batas_pembayaran' => (string) ($setting['batas_pembayaran'] ?? ''),
+        'batas_pembayaran' => !empty($setting['batas_pembayaran']) ? substr(str_replace(' ', 'T', $setting['batas_pembayaran']), 0, 16) : '',
         'internal_dibuka' => (int) $setting['internal_dibuka'],
         'eksternal_dibuka' => (int) $setting['eksternal_dibuka'],
         'jadwal_buka' => isset($setting['jadwal_buka']) ? substr(str_replace(' ', 'T', $setting['jadwal_buka']), 0, 16) : '',
@@ -582,8 +589,8 @@ require 'admin_header.php';
             <?php } ?>
             <?php if (ppdb_column_exists($conn, 'tb_pengaturan_ppdb', 'batas_pembayaran')) { ?>
                 <div class="filter-field">
-                    <label for="batas_pembayaran">Batas pembayaran (tanggal)</label>
-                    <input id="batas_pembayaran" name="batas_pembayaran" type="date" value="<?php echo h(is_string($_POST['batas_pembayaran'] ?? null) ? $_POST['batas_pembayaran'] : ''); ?>" title="Berlaku untuk semua pendaftar, sejak mendaftar sampai tanggal ini">
+                    <label for="batas_pembayaran">Batas pembayaran (tanggal dan jam WIB)</label>
+                    <input id="batas_pembayaran" name="batas_pembayaran" type="datetime-local" value="<?php echo h(is_string($_POST['batas_pembayaran'] ?? null) ? $_POST['batas_pembayaran'] : ''); ?>" title="Berlaku untuk semua pendaftar, sampai tanggal dan jam ini">
                 </div>
             <?php } else { ?>
                 <div class="filter-field">

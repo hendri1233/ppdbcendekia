@@ -356,7 +356,7 @@ function google_sheets_build_table(mysqli $conn, string $unitCode, string $acade
         $record['_status_ppdb'] = ppdb_status_info($registration['status_ppdb'])['label'];
         $record['_status_data'] = $dataLabels[$registration['status_data']] ?? (string) $registration['status_data'];
         $record['_status_pembayaran'] = $paymentLabels[$registration['status_pembayaran']] ?? (string) $registration['status_pembayaran'];
-        $record['_batas_bayar'] = google_sheets_date($registration['tanggal_batas_bayar'] ?? null);
+        $record['_batas_bayar'] = google_sheets_date($registration['tanggal_batas_bayar'] ?? null, true);
         $record['_jenis_kelamin'] = ppdb_jenis_kelamin_label($registration['jenis_kelamin']);
         $record['_tgl_lahir'] = google_sheets_date($registration['tgl_lahir']);
         $record['_pendaftar'] = ppdb_pendaftar_label($registration['pendaftar']);

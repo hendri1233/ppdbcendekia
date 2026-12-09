@@ -220,7 +220,7 @@ $sections = formulir_sections_for(null, (string) ($participant['jenjang'] ?? '')
         <dl class="pv-grid">
             <?php
             pv_row('Biaya pendaftaran', $participant['biaya_pendaftaran'] !== null ? 'Rp '.number_format((float) $participant['biaya_pendaftaran'], 0, ',', '.') : '');
-            pv_row('Batas pembayaran', $participant['tanggal_batas_bayar'] ? ppdb_format_date_id($participant['tanggal_batas_bayar']) : '');
+            pv_row('Batas pembayaran', $participant['tanggal_batas_bayar'] ? ppdb_format_datetime_id($participant['tanggal_batas_bayar']) : '');
             pv_row('Status bukti', $payment ? ($paymentLabels[$payment['status_verifikasi']] ?? $payment['status_verifikasi']) : 'Belum diunggah');
             pv_row('Diunggah', $payment ? date('d-m-Y H.i', strtotime($payment['diunggah_pada'])) : '');
             if ($payment && trim((string) $payment['catatan_admin']) !== '') {

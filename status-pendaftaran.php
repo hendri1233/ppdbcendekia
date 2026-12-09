@@ -34,7 +34,7 @@ $isAccepted = $registration && $registration['status_ppdb'] === 'diterima';
 $groupJoinUrl = $isAccepted && !empty($registration['link_grup']) ? 'gabung-grup?'.http_build_query(['id' => $registration['id_pendaftaran'], 'token' => $receiptToken]) : '';
 $groupOpened = !empty($registration['grup_diklik_pada']);
 $rejectedCompletedSteps = $registration && $registration['status_ppdb'] === 'ditolak' ? ppdb_rejected_completed_steps($registration) : null;
-$paymentDeadlinePassed = $registration && $registration['tanggal_batas_bayar'] && $registration['tanggal_batas_bayar'] < date('Y-m-d');
+$paymentDeadlinePassed = $registration && $registration['tanggal_batas_bayar'] && $registration['tanggal_batas_bayar'] < ppdb_now_wib();
 $hasPaymentAccount = $registration
     && !empty($registration['nomor_rekening'])
     && !empty($registration['nama_pemilik_rekening']);
@@ -237,7 +237,7 @@ header('Referrer-Policy: no-referrer');
                                 <dl class="payment-detail-list">
                                     <div><dt>Nomor rekening</dt><dd class="payment-account-number"><span><?php echo h($registration['nomor_rekening']); ?></span><button class="flow-copy" type="button" data-copy="<?php echo h($registration['nomor_rekening']); ?>" aria-label="Salin nomor rekening"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h10a2 2 0 0 1 2 2v12h-2V5H9V3ZM5 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm0 2v10h10V9H5Z"/></svg><span>Salin</span></button></dd></div>
                                     <div><dt>Atas nama</dt><dd><?php echo h($registration['nama_pemilik_rekening']); ?></dd></div>
-                                    <div><dt>Batas pembayaran</dt><dd><?php echo $registration['tanggal_batas_bayar'] ? h(ppdb_format_date_id($registration['tanggal_batas_bayar'])) : 'Belum ditentukan'; ?></dd></div>
+                                    <div><dt>Batas pembayaran</dt><dd><?php echo $registration['tanggal_batas_bayar'] ? h(ppdb_format_datetime_id($registration['tanggal_batas_bayar'])) : 'Belum ditentukan'; ?></dd></div>
                                 </dl>
                                 <div class="payment-reference">
                                     <span>Berita transfer / keterangan</span>

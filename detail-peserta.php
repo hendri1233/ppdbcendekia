@@ -119,13 +119,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 // Batas pembayaran unit yang sudah lewat membuat pendaftar tidak dapat membayar.
                 if (ppdb_column_exists($conn, 'tb_pengaturan_ppdb', 'batas_pembayaran')) {
-                    $deadlineCheck = mysqli_prepare($conn, 'SELECT c.batas_pembayaran FROM tb_pendaftaran p JOIN tb_pengaturan_ppdb c ON c.kode_unit=p.kode_unit AND c.th_ajaran=p.th_ajaran WHERE p.id_pendaftaran=? AND c.biaya_pendaftaran>0 AND c.batas_pembayaran<CURDATE()');
-                    mysqli_stmt_bind_param($deadlineCheck, 's', $registrationId);
+                    $deadlineNow = ppdb_now_wib();
+                    $deadlineCheck = mysqli_prepare($conn, 'SELECT c.batas_pembayaran FROM tb_pendaftaran p JOIN tb_pengaturan_ppdb c ON c.kode_unit=p.kode_unit AND c.th_ajaran=p.th_ajaran WHERE p.id_pendaftaran=? AND c.biaya_pendaftaran>0 AND c.batas_pembayaran<?');
+                    mysqli_stmt_bind_param($deadlineCheck, 'ss', $registrationId, $deadlineNow);
                     mysqli_stmt_execute($deadlineCheck);
                     $expiredDeadline = mysqli_fetch_assoc(mysqli_stmt_get_result($deadlineCheck));
                     mysqli_stmt_close($deadlineCheck);
                     if ($expiredDeadline) {
-                        throw new RuntimeException('Batas pembayaran unit ini ('.ppdb_format_date_id($expiredDeadline['batas_pembayaran']).') sudah lewat. Perbarui tanggalnya di menu Kuota & pembayaran sebelum menyetujui registrasi.');
+                        throw new RuntimeException('Batas pembayaran unit ini ('.ppdb_format_datetime_id($expiredDeadline['batas_pembayaran']).') sudah lewat. Perbarui di menu Kuota & pembayaran sebelum menyetujui registrasi.');
                     }
                 }
                 ppdb_activate_registration($conn, $registrationId);
@@ -203,8 +204,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 mysqli_stmt_close($registrationUpdate);
                 if ($action === 'reject_payment') {
                     // Pendaftar perlu waktu mengunggah ulang: batas bayar paling cepat 2 hari dari hari ini.
-                    $extendDeadline = mysqli_prepare($conn, 'UPDATE tb_pendaftaran SET tanggal_batas_bayar=GREATEST(COALESCE(tanggal_batas_bayar, CURDATE()), DATE_ADD(CURDATE(), INTERVAL 2 DAY)) WHERE id_pendaftaran=?');
-                    mysqli_stmt_bind_param($extendDeadline, 's', $registrationId);
+                    $extendDeadline = mysqli_prepare($conn, 'UPDATE tb_pendaftaran SET tanggal_batas_bayar=GREATEST(COALESCE(tanggal_batas_bayar,?), DATE_ADD(?, INTERVAL 2 DAY)) WHERE id_pendaftaran=?');
+                    $nowWib = ppdb_now_wib();
+                    mysqli_stmt_bind_param($extendDeadline, 'sss', $nowWib, $nowWib, $registrationId);
                     mysqli_stmt_execute($extendDeadline);
                     mysqli_stmt_close($extendDeadline);
                 }
@@ -315,12 +317,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $newStatus = $newPaymentStatus === 'menunggu_verifikasi' && !$formSubmitted ? 'pembayaran_diperiksa' : 'menunggu_formulir';
                 } elseif ((float) $locked['biaya_pendaftaran'] > 0) {
                     $newStatus = 'menunggu_pembayaran';
-                    if (!$newDeadline || $newDeadline < date('Y-m-d')) {
+                    if (!$newDeadline || $newDeadline < ppdb_now_wib()) {
                         // Tanggal tetap di pengaturan unit bila masih berlaku; selain itu jumlah hari lama.
                         $unitDeadline = (string) ($locked['batas_pembayaran'] ?? '');
-                        $newDeadline = $unitDeadline !== '' && $unitDeadline >= date('Y-m-d')
+                        $newDeadline = $unitDeadline !== '' && $unitDeadline >= ppdb_now_wib()
                             ? $unitDeadline
-                            : date('Y-m-d', strtotime('+' . max(1, (int) $locked['masa_pembayaran_hari']) . ' days'));
+                            : (new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta')))->modify('+'.max(1, (int) $locked['masa_pembayaran_hari']).' days')->format('Y-m-d H:i:s');
                     }
                 } else {
                     $newStatus = 'menunggu_formulir';
@@ -670,7 +672,9 @@ function render_detail_panel(string $title, array $fields, array $participant, b
     echo '<section class="detail-panel' . ($wide ? ' wide' : '') . '"><h2>' . h($title) . '</h2><dl class="detail-list">';
     foreach ($fields as [$label, $key]) {
         $value = $participant[$key] ?? '';
-        if (in_array($key, ['tgl_lahir', 'tanggal_batas_bayar', 'waktu_daftar', 'tanggal_masuk_sekolah'], true) && $value !== '' && $value !== null) {
+        if ($key === 'tanggal_batas_bayar' && $value !== '' && $value !== null) {
+            $value = ppdb_format_datetime_id($value);
+        } elseif (in_array($key, ['tgl_lahir', 'waktu_daftar', 'tanggal_masuk_sekolah'], true) && $value !== '' && $value !== null) {
             $value = date('d-m-Y', strtotime($value));
         } elseif ($key === 'biaya_pendaftaran' && $value !== '' && $value !== null) {
             $value = 'Rp ' . number_format((float) $value, 0, ',', '.');
@@ -746,7 +750,7 @@ require 'admin_header.php';
             <?php if ($participant['jalur_pendaftaran'] === 'internal' && $participant['nama_sdm']) { ?><div><span>Undangan SDM</span><strong><?php echo h($participant['nama_sdm']); ?><?php echo $participant['unit_kerja'] !== '' ? ' · ' . h($participant['unit_kerja']) : ''; ?></strong></div><?php } ?>
             <div><span>Antrean / kuota jalur</span><strong><?php echo $participant['nomor_antrian'] ? '#' . (int) $participant['nomor_antrian'] . ' / ' . (int) ($participant['jalur_pendaftaran'] === 'internal' ? $participant['kuota_internal'] : $participant['kuota_eksternal']) : 'Arsip lama'; ?></strong></div>
             <?php if ($participant['status_ppdb'] === 'diterima' && array_key_exists('grup_diklik_pada', $participant)) { ?><div><span>Grup WhatsApp unit</span><strong class="tone-<?php echo $participant['grup_diklik_pada'] ? 'ok' : 'warn'; ?>"><?php echo $participant['grup_diklik_pada'] ? 'Tautan dibuka '.h(date('d-m-Y H:i', strtotime($participant['grup_diklik_pada']))) : 'Belum membuka tautan grup'; ?></strong></div><?php } ?>
-            <?php if ($participant['tanggal_batas_bayar']) { ?><div><span>Batas pembayaran</span><strong><?php echo h(date('d-m-Y', strtotime($participant['tanggal_batas_bayar']))); ?></strong></div><?php } ?>
+            <?php if ($participant['tanggal_batas_bayar']) { ?><div><span>Batas pembayaran</span><strong><?php echo h(ppdb_format_datetime_id($participant['tanggal_batas_bayar'])); ?></strong></div><?php } ?>
         </div>
 
         <?php if ($paymentAwaitingReview) { ?>
@@ -791,7 +795,7 @@ require 'admin_header.php';
                 || ($participant['status_pembayaran'] === 'ditolak' && in_array($participant['status_ppdb'], ['pembayaran_terverifikasi', 'menunggu_formulir', 'formulir_terisi'], true)));
         if ($awaitingPayment) {
             $currentDeadline = (string) ($participant['tanggal_batas_bayar'] ?? '');
-            $deadlinePassed = $currentDeadline !== '' && $currentDeadline < date('Y-m-d');
+            $deadlinePassed = $currentDeadline !== '' && $currentDeadline < ppdb_now_wib();
             $extendFormWindow = ppdb_form_window($conn, (string) $participant['kode_unit'], (string) $participant['th_ajaran']);
             ?>
             <div class="deadline-extend<?php echo $deadlinePassed ? ' is-overdue' : ''; ?>">

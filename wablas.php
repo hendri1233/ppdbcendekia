@@ -94,7 +94,7 @@ function ppdb_registration_whatsapp_message(array $registration, string $continu
     if ((float) $registration['biaya_pendaftaran'] > 0) {
         $lines[] = 'Biaya pendaftaran: Rp '.number_format((float) $registration['biaya_pendaftaran'], 0, ',', '.');
         if (!empty($registration['tanggal_batas_bayar'])) {
-            $lines[] = 'Batas pembayaran: '.ppdb_format_date_id($registration['tanggal_batas_bayar']);
+            $lines[] = 'Batas pembayaran: '.ppdb_format_datetime_id($registration['tanggal_batas_bayar']);
         }
     }
     if (!empty($formWindow['batas'])) {
@@ -172,7 +172,7 @@ function ppdb_payment_rejected_whatsapp_message(array $registration, string $rea
     }
     array_push($lines, '', 'Mohon unggah ulang bukti pembayaran yang benar melalui tautan berikut:', $continueUrl);
     if (!empty($registration['tanggal_batas_bayar'])) {
-        $lines[] = 'Batas unggah ulang: '.ppdb_format_date_id($registration['tanggal_batas_bayar']);
+        $lines[] = 'Batas unggah ulang: '.ppdb_format_datetime_id($registration['tanggal_batas_bayar']);
     }
     array_push(
         $lines,
@@ -300,7 +300,7 @@ function ppdb_reminder_whatsapp_message(array $registration, string $stage, stri
         $lines[] = '3. Mengisi formulir pendaftaran lengkap.';
         if (!empty($registration['tanggal_batas_bayar'])) {
             $lines[] = '';
-            $lines[] = 'Batas pembayaran: *'.ppdb_format_date_id($registration['tanggal_batas_bayar']).'*';
+            $lines[] = 'Batas pembayaran: *'.ppdb_format_datetime_id($registration['tanggal_batas_bayar']).'*';
         }
     } else {
         $lines[] = 'Mengisi dan mengirim *formulir pendaftaran lengkap* (data Ananda, alamat, orang tua/wali, dan kesehatan).';

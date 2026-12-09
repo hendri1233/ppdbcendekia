@@ -407,11 +407,15 @@ function ppdb_format_date_id(?string $date): string
 /** Tanggal dan jam WIB, contoh "30 Oktober 2026 pukul 08.00 WIB". */
 function ppdb_format_datetime_id(?string $dateTime): string
 {
-    $timestamp = $dateTime ? strtotime($dateTime) : false;
-    if ($timestamp === false) {
+    try {
+        $date = $dateTime ? new DateTimeImmutable($dateTime, new DateTimeZone('Asia/Jakarta')) : null;
+    } catch (Throwable $exception) {
+        $date = null;
+    }
+    if (!$date) {
         return '-';
     }
-    return ppdb_format_date_id($dateTime).' pukul '.date('H.i', $timestamp).' WIB';
+    return ppdb_format_date_id($date->format('Y-m-d')).' pukul '.$date->format('H.i').' WIB';
 }
 
 /** Tanggal dan jam ringkas, contoh "30 Okt 2026 08.00". */
@@ -1043,8 +1047,8 @@ function ppdb_finalize_registration(mysqli $conn, string $registrationId): void
  */
 function ppdb_activate_registration(mysqli $conn, string $registrationId): bool
 {
-    // Batas bayar mengikuti tanggal tetap di pengaturan unit; tanpa tanggal, memakai jumlah hari lama.
-    $deadlineSql = 'DATE_ADD(CURDATE(),INTERVAL GREATEST(1,COALESCE(c.masa_pembayaran_hari,1)) DAY)';
+    // Batas bayar mengikuti tanggal-waktu unit; tanpa pengaturan, memakai jumlah hari lama dari waktu WIB sekarang.
+    $deadlineSql = 'DATE_ADD(?,INTERVAL GREATEST(1,COALESCE(c.masa_pembayaran_hari,1)) DAY)';
     if (ppdb_column_exists($conn, 'tb_pengaturan_ppdb', 'batas_pembayaran')) {
         $deadlineSql = 'COALESCE(c.batas_pembayaran,'.$deadlineSql.')';
     }
@@ -1053,7 +1057,8 @@ function ppdb_activate_registration(mysqli $conn, string $registrationId): bool
             p.status_pembayaran=IF(COALESCE(c.biaya_pendaftaran,0)>0,'belum_bayar','terverifikasi'),
             p.status_ppdb=IF(COALESCE(c.biaya_pendaftaran,0)>0,'menunggu_pembayaran','menunggu_formulir')
         WHERE p.id_pendaftaran=? AND p.status_ppdb='menunggu_kontak'");
-    mysqli_stmt_bind_param($update, 's', $registrationId);
+    $nowWib = ppdb_now_wib();
+    mysqli_stmt_bind_param($update, 'ss', $nowWib, $registrationId);
     mysqli_stmt_execute($update);
     $changed = mysqli_stmt_affected_rows($update) > 0;
     mysqli_stmt_close($update);
