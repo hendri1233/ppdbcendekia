@@ -639,11 +639,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'valid
                     <li>Nomor WhatsApp pendaftar, ayah, dan ibu</li>
                 </ul>
             </div>
-            <div class="daftar-card daftar-card--help">
-                <h2>Butuh bantuan?</h2>
-                <p>Hubungi nomor WhatsApp resmi SPMB. Panitia tidak pernah meminta transfer lewat nomor lain.</p>
-                <a class="daftar-help-link" href="<?php echo h(ppdb_admin_whatsapp_url()); ?>" target="_blank" rel="noopener"><?php echo h(ppdb_admin_whatsapp_display()); ?></a>
-            </div>
         </aside>
 
         <div class="initial-main">
