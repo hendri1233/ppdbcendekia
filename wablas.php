@@ -87,7 +87,7 @@ function ppdb_registration_whatsapp_message(array $registration, string $continu
         '',
         'Yth. Ayah/Bunda dari Ananda *'.$registration['nm_peserta'].'*,',
         '',
-        'Alhamdulillah, registrasi awal telah kami terima dan Ananda *sudah mendapatkan kursi* di *'.$registration['nama_unit'].'* untuk Tahun Ajaran '.$registration['th_ajaran'].'.',
+        'Alhamdulillah, registrasi awal telah kami terima dan Ananda *sudah mendapatkan kuota* di *'.$registration['nama_unit'].'* untuk Tahun Ajaran '.$registration['th_ajaran'].'.',
         '',
         'Kode pendaftaran: *'.$registration['id_pendaftaran'].'*',
     ];
