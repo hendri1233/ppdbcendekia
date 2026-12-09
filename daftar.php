@@ -269,7 +269,7 @@ $tkFullLevels = $tkRouteOffer && ($tkRouteOffer['jenjang'] ?? '') === 'TK'
 /** Ketersediaan kuota per jenis kelamin dalam JSON, untuk label pilihan jenis kelamin di formulir. */
 function gender_availability_json(mysqli $conn, array $offer, string $route): string
 {
-    if (($offer['jenjang'] ?? '') !== 'SMP') {
+    if (!in_array(($offer['jenjang'] ?? ''), ['SD', 'SMP'], true)) {
         return '';
     }
     $availability = [];
@@ -453,7 +453,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') !== 'valid
                 throw new RuntimeException('Kuota jalur ini untuk unit dan tahun ajaran tersebut sudah terpenuhi.');
             }
             // Baris pengaturan unit sudah dikunci di atas, jadi hitungan per jenjang aman dari pendaftar bersamaan.
-            // Unit SMP: kuota laki-laki dan perempuan dihitung terpisah pada setiap jalur.
+            // Unit SD dan SMP: kuota laki-laki dan perempuan dihitung terpisah pada setiap jalur.
             if (in_array($gender, ppdb_full_levels(ppdb_gender_quotas($conn, $unitCode, $academicYear), $routeType), true)) {
                 throw new RuntimeException('Mohon maaf, kuota '.strtolower(PPDB_GENDERS[$gender]).' untuk jalur ini sudah penuh.');
             }

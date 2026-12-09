@@ -155,7 +155,7 @@ function ppdb_level_quotas(mysqli $conn, string $unitCode, string $academicYear)
 }
 
 /**
- * Kuota unit SMP per jenis kelamin, bentuknya sama dengan kuota jenjang:
+ * Kuota unit SD/SMP per jenis kelamin, bentuknya sama dengan kuota jenjang:
  * ['laki-laki' => ['internal' => [kuota, terisi], 'eksternal' => [kuota, terisi]], ...].
  * Kosong bila kuotanya belum diatur; unit hanya dibatasi kuota jalur. $withUnset tetap menghitung
  * pendaftar aktif untuk layar pengaturan, agar kuota pertama tidak lebih kecil dari pendaftar yang ada.

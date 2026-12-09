@@ -63,13 +63,13 @@
         batas_formulir: form.querySelector('#batas_formulir'),
     };
 
-    // Unit TK per jenjang dan unit SMP per jenis kelamin: kuota jalur menjadi jumlahnya.
+    // Unit TK per jenjang dan unit SD/SMP per jenis kelamin: kuota jalur menjadi jumlahnya.
     const levelBoxes = Array.from(form.querySelectorAll('[data-level-quota]'));
     const levelInputs = Array.from(form.querySelectorAll('[data-level-quota] input[data-level]'));
 
     function activeLevelBox() {
         const option = unitSelect.selectedOptions[0];
-        return option ? levelBoxes.find((box) => box.dataset.levelJenjang === option.dataset.jenjang) : undefined;
+        return option ? levelBoxes.find((box) => (box.dataset.levelJenjang || '').split(',').includes(option.dataset.jenjang)) : undefined;
     }
 
     function sumLevels() {

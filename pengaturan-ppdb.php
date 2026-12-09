@@ -272,13 +272,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $scheduleError = 'Batas pengisian formulir harus setelah jadwal buka.';
     }
 
-    // Unit TK per jenjang dan unit SMP per jenis kelamin: jumlahnya menjadi kuota per jalur.
+    // Unit TK per jenjang dan unit SD/SMP per jenis kelamin: jumlahnya menjadi kuota per jalur.
     $levelQuotaInput = null;
     $unitJenjang = $units[$unitCode]['jenjang'] ?? '';
     $levelKeys = [];
     if ($unitJenjang === 'TK' && ppdb_table_exists($conn, 'tb_kuota_tingkat')) {
         $levelKeys = PPDB_TK_LEVELS;
-    } elseif ($unitJenjang === 'SMP' && ppdb_table_exists($conn, 'tb_kuota_jenis_kelamin')) {
+    } elseif (in_array($unitJenjang, ['SD', 'SMP'], true) && ppdb_table_exists($conn, 'tb_kuota_jenis_kelamin')) {
         $levelKeys = array_keys(PPDB_GENDERS);
     }
     if ($levelKeys) {
@@ -341,7 +341,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $levelError = '';
             if ($levelQuotaInput !== null) {
-                $currentLevels = $unitJenjang === 'SMP' ? ppdb_gender_quotas($conn, $unitCode, $academicYear, true) : ppdb_level_quotas($conn, $unitCode, $academicYear);
+                $currentLevels = in_array($unitJenjang, ['SD', 'SMP'], true) ? ppdb_gender_quotas($conn, $unitCode, $academicYear, true) : ppdb_level_quotas($conn, $unitCode, $academicYear);
                 foreach ($levelQuotaInput as $level => $routes) {
                     foreach ($routes as $route => $value) {
                         $filled = $currentLevels[$level][$route][1] ?? 0;
@@ -391,7 +391,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
                 if ($saved && $levelQuotaInput !== null) {
-                    $levelSave = mysqli_prepare($conn, ($unitJenjang === 'SMP' ? 'INSERT INTO tb_kuota_jenis_kelamin (kode_unit,th_ajaran,jenis_kelamin,kuota_internal,kuota_eksternal)' : 'INSERT INTO tb_kuota_tingkat (kode_unit,th_ajaran,tingkat_kelas,kuota_internal,kuota_eksternal)').' VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE kuota_internal=VALUES(kuota_internal),kuota_eksternal=VALUES(kuota_eksternal)');
+                    $levelSave = mysqli_prepare($conn, (in_array($unitJenjang, ['SD', 'SMP'], true) ? 'INSERT INTO tb_kuota_jenis_kelamin (kode_unit,th_ajaran,jenis_kelamin,kuota_internal,kuota_eksternal)' : 'INSERT INTO tb_kuota_tingkat (kode_unit,th_ajaran,tingkat_kelas,kuota_internal,kuota_eksternal)').' VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE kuota_internal=VALUES(kuota_internal),kuota_eksternal=VALUES(kuota_eksternal)');
                     foreach ($levelQuotaInput as $level => $routes) {
                         mysqli_stmt_bind_param($levelSave, 'sssii', $unitCode, $academicYear, $level, $routes['internal'], $routes['eksternal']);
                         $saved = $saved && mysqli_stmt_execute($levelSave);
@@ -426,7 +426,7 @@ $settings = mysqli_query($conn, "SELECT c.*,u.nama_unit,u.jenjang,
 $settingsRows = [];
 $settingsByKey = [];
 while ($setting = mysqli_fetch_assoc($settings)) {
-    $setting['levels'] = $setting['jenjang'] === 'TK' ? ppdb_level_quotas($conn, $setting['kode_unit'], $setting['th_ajaran']) : ($setting['jenjang'] === 'SMP' ? ppdb_gender_quotas($conn, $setting['kode_unit'], $setting['th_ajaran'], true) : []);
+    $setting['levels'] = $setting['jenjang'] === 'TK' ? ppdb_level_quotas($conn, $setting['kode_unit'], $setting['th_ajaran']) : (in_array($setting['jenjang'], ['SD', 'SMP'], true) ? ppdb_gender_quotas($conn, $setting['kode_unit'], $setting['th_ajaran'], true) : []);
     $settingsRows[] = $setting;
     $settingsByKey[$setting['kode_unit'].'|'.$setting['th_ajaran']] = [
         'kuota_internal' => (int) $setting['kuota_internal'],
@@ -566,15 +566,15 @@ require 'admin_header.php';
                     <?php } ?>
                 </fieldset>
             <?php } ?>
-            <?php if (ppdb_table_exists($conn, 'tb_kuota_jenis_kelamin')) { $postedUnitIsSmp = ($units[$_POST['kode_unit'] ?? '']['jenjang'] ?? '') === 'SMP'; ?>
-                <fieldset class="level-quota" data-level-quota data-level-jenjang="SMP"<?php echo $postedUnitIsSmp ? '' : ' hidden'; ?>>
-                    <legend>Kuota SMP per jenis kelamin</legend>
-                    <p class="level-quota__hint">Kuota internal dan eksternal SMP di atas otomatis menjadi jumlah dari isian berikut.</p>
+            <?php if (ppdb_table_exists($conn, 'tb_kuota_jenis_kelamin')) { $postedUnitUsesGenderQuota = in_array(($units[$_POST['kode_unit'] ?? '']['jenjang'] ?? ''), ['SD', 'SMP'], true); ?>
+                <fieldset class="level-quota" data-level-quota data-level-jenjang="SD,SMP"<?php echo $postedUnitUsesGenderQuota ? '' : ' hidden'; ?>>
+                    <legend>Kuota SD dan SMP per jenis kelamin</legend>
+                    <p class="level-quota__hint">Kuota internal dan eksternal unit di atas otomatis menjadi jumlah dari isian per jenis kelamin berikut.</p>
                     <?php foreach (PPDB_GENDERS as $gender => $genderLabel) { ?>
                         <?php foreach (['internal' => 'internal SDM', 'eksternal' => 'eksternal umum'] as $route => $routeLabel) { ?>
                             <div class="filter-field">
                                 <label for="kuota-<?php echo $gender.'-'.$route; ?>"><?php echo h($genderLabel.' '.$routeLabel); ?></label>
-                                <input id="kuota-<?php echo $gender.'-'.$route; ?>" name="kuota_tingkat[<?php echo $gender; ?>][<?php echo $route; ?>]" type="number" min="0" max="10000" value="<?php echo h((string) ($_POST['kuota_tingkat'][$gender][$route] ?? '0')); ?>" data-level="<?php echo $gender; ?>" data-route="<?php echo $route; ?>"<?php echo $postedUnitIsSmp ? ' required' : ' disabled'; ?>>
+                                <input id="kuota-<?php echo $gender.'-'.$route; ?>" name="kuota_tingkat[<?php echo $gender; ?>][<?php echo $route; ?>]" type="number" min="0" max="10000" value="<?php echo h((string) ($_POST['kuota_tingkat'][$gender][$route] ?? '0')); ?>" data-level="<?php echo $gender; ?>" data-route="<?php echo $route; ?>"<?php echo $postedUnitUsesGenderQuota ? ' required' : ' disabled'; ?>>
                             </div>
                         <?php } ?>
                     <?php } ?>

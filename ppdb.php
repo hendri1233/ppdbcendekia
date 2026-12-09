@@ -36,7 +36,7 @@ while ($unit = mysqli_fetch_assoc($unitQuery)) {
     $unit['kuota_tampil'] = $unit['kuota_total'] > 0
         && ($unit['dibuka_total'] || $unit['sisa_total'] === 0 || ppdb_schedule_phase($unit['jadwal_buka'] ?? null, $unit['jadwal_tutup'] ?? null) === 'selesai');
     $unit['levels'] = $unit['jenjang'] === 'TK' && $unit['th_ajaran'] ? ppdb_level_quotas($conn, $unit['kode_unit'], $unit['th_ajaran']) : [];
-    if ($unit['jenjang'] === 'SMP' && $unit['th_ajaran']) {
+    if (in_array($unit['jenjang'], ['SD', 'SMP'], true) && $unit['th_ajaran']) {
         foreach (ppdb_gender_quotas($conn, $unit['kode_unit'], $unit['th_ajaran']) as $gender => $routes) {
             $unit['levels'][PPDB_GENDERS[$gender]] = $routes;
         }
