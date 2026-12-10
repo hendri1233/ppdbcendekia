@@ -93,7 +93,6 @@ if ($registration['status_ppdb'] === 'diterima') {
         p { margin: 8px 0 0; text-align: justify; }
         .data { width: 100%; margin: 6px 0 0 14px; border-collapse: collapse; }
         .data td { padding: 0.5px 0; vertical-align: top; }
-        .age-row { padding-left: 20px !important; }
         .label { width: 140px; }
         .colon { width: 12px; }
         .verdict { margin-top: 8px; padding: 6px 12px; color: #123f32; text-align: center; font-weight: bold; font-size: 12.5px; border-top: 1px solid #123f32; border-bottom: 1px solid #123f32; }
@@ -174,7 +173,6 @@ $html = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><style>
     p { margin: 0 0 7px; text-align: justify; }
     .data { width: 100%; margin: 2px 0 0 14px; border-collapse: collapse; }
     .data td { padding: 2px 0; vertical-align: top; }
-    .age-row { padding-left: 20px !important; }
     .label { width: 150px; }
     .colon { width: 12px; }
     h2 { margin: 18px 0 4px; color: #123f32; font-size: 12px; font-weight: bold; }
