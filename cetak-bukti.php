@@ -69,6 +69,10 @@ if ($registration['status_ppdb'] === 'diterima') {
     $rows[] = ['Status pembayaran', $registration['status_pembayaran'] === 'terverifikasi' ? 'Terverifikasi' : 'Bukti transfer dalam pemeriksaan panitia'];
     $rowsHtml = '';
     foreach ($rows as [$label, $value]) {
+        if ($label === $dapodikAgeRow[0]) {
+            $rowsHtml .= '<tr><td class="age-row" colspan="3">'.h($label).'<br>: '.$value.'</td></tr>';
+            continue;
+        }
         $rowsHtml .= '<tr><td class="label">'.h($label).'</td><td class="colon">:</td><td>'.$value.'</td></tr>';
     }
     $rulesHtml = '';
@@ -148,6 +152,10 @@ $rows = [
 ];
 $rowsHtml = '';
 foreach ($rows as [$label, $value]) {
+    if ($label === $dapodikAgeRow[0]) {
+        $rowsHtml .= '<tr><td class="age-row" colspan="3">'.h($label).'<br>: '.$value.'</td></tr>';
+        continue;
+    }
     $rowsHtml .= '<tr><td class="label">'.h($label).'</td><td class="colon">:</td><td>'.$value.'</td></tr>';
 }
 $html = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><style>
