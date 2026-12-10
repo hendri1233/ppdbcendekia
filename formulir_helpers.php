@@ -252,7 +252,7 @@ function formulir_data_sections(): array
             'fields' => formulir_parent_fields('wali'),
         ],
         'profil' => [
-            'title' => 'Kesehatan dan profil ananda',
+            'title' => 'KUESIONER',
             'description' => 'Membantu guru mengenal kebutuhan dan potensi ananda sejak awal.',
             'fields' => [
                 ['name' => 'riwayat_penyakit', 'label' => 'Riwayat penyakit yang pernah diderita', 'type' => 'select', 'store' => 'detail', 'options' => formulir_options(['Tidak ada', 'Ada'])],
