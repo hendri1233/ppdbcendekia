@@ -311,7 +311,7 @@ header('Referrer-Policy: no-referrer');
         </section>
     <?php } ?>
 
-    <footer>Yayasan Wakaf Cendekia Takengon · <a href="mailto:wakafcendekiatakengon@gmail.com">Hubungi panitia</a> · WhatsApp <?php echo h(ppdb_admin_whatsapp_display()); ?></footer>
+    <footer>Yayasan Wakaf Cendekia Takengon · <a href="mailto:wakafcendekiatakengon@gmail.com">Hubungi panitia</a></footer>
 </main>
 <?php if ($registration && !$formExpired && empty($registration['revisi_dibuka']) && isset($panel) && in_array($panel, ['bayar', 'formulir'], true)) {
     ppdb_render_form_deadline_dialog($formWindow, (string) ($registration['nama_unit'] ?? ''), (string) $registration['nm_peserta'], 'batas-formulir-'.$registration['id_pendaftaran']);
