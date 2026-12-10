@@ -30,6 +30,8 @@ if (!$registration || (!$tokenAuthorized && !$adminAuthorized)) {
 // Kop memakai nomor admin unit dari Profil unit; bila belum diisi memakai nomor yayasan.
 $unitAdminPhones = array_values(array_unique(array_filter([trim((string) ($registration['telepon_unit'] ?? '')), trim((string) ($registration['telepon_unit_2'] ?? ''))])));
 $unitAdminPhone = $unitAdminPhones ? implode(' / ', $unitAdminPhones) : ppdb_admin_whatsapp_display();
+$dapodikAge = ppdb_dapodik_age((string) $registration['tgl_lahir'], (string) $registration['th_ajaran']);
+$dapodikAgeRow = ['Umur ananda terdeteksi berdasarkan Dapodik dari tanggal '.($dapodikAge['reference_date'] ?? '-').' berumur:', h(ppdb_dapodik_age_label($dapodikAge))];
 
 if ($registration['status_ppdb'] === 'diterima') {
     $watermarkTag = cetak_image(__DIR__.'/img/logo-pdf.jpg', 'watermark');
@@ -55,6 +57,7 @@ if ($registration['status_ppdb'] === 'diterima') {
     $rows = [
         ['Nama peserta didik', '<strong>'.h($registration['nm_peserta']).'</strong>'],
         ['Tempat, tanggal lahir', h(($birthPlace !== '' ? $birthPlace.', ' : '').ppdb_format_date_id($registration['tgl_lahir']))],
+        $dapodikAgeRow,
         ['Jenis kelamin', h(ppdb_jenis_kelamin_label($registration['jenis_kelamin']))],
     ];
     if ($parentName !== '') {
@@ -135,6 +138,7 @@ $birthPlace = trim((string) $registration['tmp_lahir']);
 $rows = [
     ['Nama peserta didik', '<strong>'.h($registration['nm_peserta']).'</strong>'],
     ['Tempat, tanggal lahir', h(($birthPlace !== '' ? $birthPlace.', ' : '').ppdb_format_date_id($registration['tgl_lahir']))],
+    $dapodikAgeRow,
     ['Jenis kelamin', h(ppdb_jenis_kelamin_label($registration['jenis_kelamin']))],
     ['Didaftarkan oleh', h(ppdb_pendaftar_label($registration['pendaftar']))],
     ['Unit pendidikan', h($unitName.(!empty($registration['tingkat_kelas']) ? ' · '.$registration['tingkat_kelas'] : ''))],
