@@ -20,12 +20,20 @@ function cetak_image(string $path, string $class): string
 /** Kop surat dipakai bersama oleh bukti pendaftaran, surat keterangan pendaftaran, dan cetak peserta. */
 function cetak_kop(string $unitName, string $adminPhone): string
 {
+    $adminPhoneLinks = [];
+    foreach (explode('/', $adminPhone) as $phone) {
+        $number = ppdb_normalize_whatsapp_number(trim($phone));
+        if ($number !== '' && !isset($adminPhoneLinks[$number])) {
+            $adminPhoneLinks[$number] = '<a href="https://wa.me/'.h($number).'">'.h(ppdb_display_phone($number)).'</a>';
+        }
+    }
+    $adminContact = $adminPhoneLinks ? implode(' / ', $adminPhoneLinks) : h($adminPhone);
     return '<table class="kop"><tr>
         <td class="kop-logo">'.cetak_image(__DIR__.'/img/logo-pdf.jpg', 'logo').'</td>
         <td class="kop-text">
             <div class="kop-org">YAYASAN WAKAF CENDEKIA TAKENGON</div>
             <div class="kop-unit">Panitia Penerimaan Peserta Didik Baru · '.h($unitName).'</div>
-            <div class="kop-meta">Jalan Pertamina–Kebet, Kecamatan Bebesen, Kabupaten Aceh Tengah, Aceh<br>WhatsApp Admin '.h($adminPhone).' · wakafcendekiatakengon@gmail.com · cendekiatakengon.or.id</div>
+            <div class="kop-meta">Jalan Pertamina–Kebet, Kecamatan Bebesen, Kabupaten Aceh Tengah, Aceh<br>WhatsApp Admin '.$adminContact.' · wakafcendekiatakengon@gmail.com · cendekiatakengon.or.id</div>
         </td>
     </tr></table>
     <div class="kop-line"></div>';
