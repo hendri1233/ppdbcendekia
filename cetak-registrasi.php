@@ -67,8 +67,10 @@ function cetak_registrasi_rows(array $rows): void
         <?php } ?>
 
         <?php foreach ($printSections as $index => [$sectionTitle, $sectionRows]) { ?>
+            <div class="<?php echo $sectionTitle === 'Kuesioner' ? 'questionnaire-page' : 'print-section'; ?>">
             <h2><?php echo chr(65 + $index).'. '.h($sectionTitle); ?></h2>
             <?php cetak_registrasi_rows($sectionRows); ?>
+            </div>
         <?php } ?>
 
         <h2><?php echo chr(65 + count($printSections)); ?>. Daftar lampiran</h2>

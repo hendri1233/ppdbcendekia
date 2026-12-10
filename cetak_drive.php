@@ -222,7 +222,8 @@ function cetak_drive_html(array $participant, array $printData): string
                 ? '<td class="is-empty">Belum diisi</td>'
                 : '<td>'.nl2br(h((string) $value)).'</td>').'</tr>';
         }
-        $sectionsHtml .= '<h2>'.chr(65 + $index).'. '.h($sectionTitle).'</h2><table class="data">'.$rowsHtml.'</table>';
+        $sectionClass = $sectionTitle === 'Kuesioner' ? ' class="questionnaire-page"' : '';
+        $sectionsHtml .= '<section'.$sectionClass.'><h2>'.chr(65 + $index).'. '.h($sectionTitle).'</h2><table class="data">'.$rowsHtml.'</table></section>';
     }
     $attachmentListHtml = '';
     foreach ($printData['attachments'] as $attachment) {
@@ -257,6 +258,8 @@ function cetak_drive_html(array $participant, array $printData): string
         table.data { width: 100%; border-collapse: collapse; }
         table.data th, table.data td { padding: 3px 6px; vertical-align: top; text-align: left; border-bottom: .5px solid #d5ddd8; }
         table.data th { width: 36%; color: #4c5852; font-weight: normal; }
+        .questionnaire-page { page-break-before: always; page-break-after: always; page-break-inside: avoid; }
+        .questionnaire-page table.data { font-size: 9.5px; }
         td.is-empty { color: #a1640b; font-style: italic; }
         ol { margin: 3px 0 0; padding-left: 18px; }
         .signature { margin: 22px 0 0 auto; width: 220px; }

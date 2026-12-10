@@ -306,6 +306,19 @@ h2 {
         break-after: page;
     }
 
+    .questionnaire-page {
+        break-before: page;
+        page-break-before: always;
+        break-after: page;
+        page-break-after: always;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .questionnaire-page .data {
+        font-size: 9.5pt;
+    }
+
     .sheet:last-of-type {
         break-after: auto;
     }
