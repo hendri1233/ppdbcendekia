@@ -194,6 +194,12 @@ function formulir_data_sections(): array
                 ['name' => 'jenjang_sekolah_asal', 'label' => 'Sekolah ananda sebelumnya', 'type' => 'select', 'store' => 'detail', 'options' => ['Belum sekolah' => 'Belum sekolah', 'KB IT Cendekia' => 'KB IT CENDEKIA', 'TPA IT Cendekia' => 'TPA IT CENDEKIA', 'TK IT Cendekia' => 'TK SWASTA ISLAM TERPADU CENDEKIA', 'SD IT Cendekia' => 'SD IT CENDEKIA TAKENGON', 'Sekolah lain' => 'Sekolah lain']],
                 ['name' => 'asal_sekolah', 'label' => 'Nama sekolah sebelumnya', 'maxlength' => 100, 'uppercase' => true, 'store' => 'pendaftaran', 'show_if' => [['jenjang_sekolah_asal', ['Sekolah lain']]]],
                 ['name' => 'npsn_sekolah_asal', 'label' => 'NPSN sekolah sebelumnya', 'maxlength' => 8, 'inputmode' => 'numeric', 'pattern' => '[0-9]{8}', 'placeholder' => '8 digit angka', 'hint' => 'TPA 70037536 · KB 70037526 · TK 69934833 · SD 69862386 · SMP 69990330', 'store' => 'detail', 'show_if' => [['jenjang_sekolah_asal', ['KB IT Cendekia', 'TPA IT Cendekia', 'TK IT Cendekia', 'SD IT Cendekia', 'Sekolah lain']]]],
+                ['type' => 'heading', 'label' => 'Program bantuan pendidikan', 'migrasi' => '035'],
+                ['name' => 'penerima_pip', 'label' => 'Penerima Program Indonesia Pintar (PIP)', 'type' => 'select', 'required' => true, 'store' => 'detail', 'migrasi' => '035', 'options' => formulir_options(['Ya', 'Tidak'])],
+                ['name' => 'alasan_pip', 'label' => 'Alasan menerima PIP', 'type' => 'select', 'required' => true, 'store' => 'detail', 'migrasi' => '035', 'show_if' => [['penerima_pip', ['Ya']]], 'options' => formulir_options([
+                    'Pemegang PKH/KPS/KIP', 'Penerima BSM 2014', 'Yatim Piatu/Panti Asuhan/Panti Sosial', 'Dampak Bencana Alam',
+                    'Pernah Drop Out', 'Siswa Miskin/Rentan Miskin', 'Daerah Konflik', 'Keluarga Terpidana', 'Kelainan Fisik',
+                ])],
             ],
         ],
         'alamat' => [
@@ -301,12 +307,6 @@ function formulir_data_sections(): array
                     'Lainnya' => 'Yang lain',
                 ]],
                 ['name' => 'peran_mitra_lainnya', 'label' => 'Bidang guru tamu atau peran lain', 'maxlength' => 150, 'wide' => true, 'placeholder' => 'Contoh: bidang memanah, atau peran lain yang bisa dijalankan', 'store' => 'detail', 'migrasi' => '035'],
-                ['type' => 'heading', 'label' => 'Program Indonesia Pintar (PIP)', 'migrasi' => '035'],
-                ['name' => 'penerima_pip', 'label' => 'Penerima Program Indonesia Pintar (PIP)', 'type' => 'select', 'required' => true, 'store' => 'detail', 'migrasi' => '035', 'options' => formulir_options(['Ya', 'Tidak'])],
-                ['name' => 'alasan_pip', 'label' => 'Alasan menerima PIP', 'type' => 'select', 'required' => true, 'store' => 'detail', 'migrasi' => '035', 'show_if' => [['penerima_pip', ['Ya']]], 'options' => formulir_options([
-                    'Pemegang PKH/KPS/KIP', 'Penerima BSM 2014', 'Yatim Piatu/Panti Asuhan/Panti Sosial', 'Dampak Bencana Alam',
-                    'Pernah Drop Out', 'Siswa Miskin/Rentan Miskin', 'Daerah Konflik', 'Keluarga Terpidana', 'Kelainan Fisik',
-                ])],
             ],
         ],
     ];
