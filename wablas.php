@@ -116,11 +116,13 @@ function ppdb_registration_whatsapp_message(array $registration, string $continu
         'Tautan ini bersifat pribadi. Mohon disimpan dan tidak dibagikan kepada orang lain.',
         '',
         'Terima kasih atas kepercayaan Ayah/Bunda kepada Yayasan Wakaf Cendekia Takengon.',
-        'Wassalamu’alaikum warahmatullahi wabarakatuh.',
         '',
+        'Bila mengalami kendala, silakan hubungi admin melalui nomor WhatsApp di bawah ini.',
         $contact['name'],
         'WhatsApp admin (ketuk tautan):',
-        ppdb_registration_admin_whatsapp_links($registration)
+        ppdb_registration_admin_whatsapp_links($registration),
+        '',
+        'Wassalamu’alaikum warahmatullahi wabarakatuh.'
     );
     return implode("\n", $lines);
 }
