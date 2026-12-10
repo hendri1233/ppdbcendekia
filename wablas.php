@@ -356,7 +356,8 @@ function ppdb_reminder_whatsapp_message(array $registration, string $stage, stri
         'Wassalamu’alaikum warahmatullahi wabarakatuh.',
         '',
         $contact['name'],
-        'WhatsApp: '.$contact['display']
+        'WhatsApp admin (ketuk tautan):',
+        ppdb_registration_admin_whatsapp_links($registration)
     );
     return implode("\n", $lines);
 }
