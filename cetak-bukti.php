@@ -195,10 +195,7 @@ $html = '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><style>
         <ol>
             <li>Lakukan pembayaran pendaftaran dan unggah bukti transfer, dengan mencantumkan kode pendaftaran pada berita transfer.</li>
             <li>Konfirmasi data, baca brosur, rincian biaya, dan SOP, lalu lengkapi formulir dan dokumen persyaratan.</li>
-            <li>Setelah formulir terkirim, hasil pendaftaran dan surat keterangan pendaftaran tampil pada halaman pendaftaran.</li>
         </ol>
-        <p style="margin-top:9px">Untuk melanjutkan, mohon menunggu pemeriksaan. Panitia akan mengonfirmasi proses berikutnya melalui WhatsApp.</p>
-        <div class="note">Dokumen ini bukan bukti penerimaan. NIK, alamat lengkap, dan data keluarga tidak dicantumkan demi menjaga privasi.</div>
     </div>
     <div class="footer">Diterbitkan melalui sistem SPMB Yayasan Wakaf Cendekia Takengon · Kode '.h($registration['id_pendaftaran']).'</div>
 </body></html>';
