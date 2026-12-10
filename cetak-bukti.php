@@ -31,7 +31,7 @@ if (!$registration || (!$tokenAuthorized && !$adminAuthorized)) {
 $unitAdminPhones = array_values(array_unique(array_filter([trim((string) ($registration['telepon_unit'] ?? '')), trim((string) ($registration['telepon_unit_2'] ?? ''))])));
 $unitAdminPhone = $unitAdminPhones ? implode(' / ', $unitAdminPhones) : ppdb_admin_whatsapp_display();
 $dapodikAge = ppdb_dapodik_age((string) $registration['tgl_lahir'], (string) $registration['th_ajaran']);
-$dapodikAgeRow = ['Umur ananda terdeteksi berdasarkan Dapodik dari tanggal '.($dapodikAge['reference_date'] ?? '-').' berumur:', h(ppdb_dapodik_age_label($dapodikAge))];
+$dapodikAgeRow = ['Umur ananda terdeteksi berdasarkan Dapodik dari tanggal '.($dapodikAge['reference_date'] ?? '-').' berumur', h(ppdb_dapodik_age_label($dapodikAge))];
 
 if ($registration['status_ppdb'] === 'diterima') {
     $watermarkTag = cetak_image(__DIR__.'/img/logo-pdf.jpg', 'watermark');
@@ -70,7 +70,7 @@ if ($registration['status_ppdb'] === 'diterima') {
     $rowsHtml = '';
     foreach ($rows as [$label, $value]) {
         if ($label === $dapodikAgeRow[0]) {
-            $rowsHtml .= '<tr><td class="age-row" colspan="3">'.h($label).'<br>: '.$value.'</td></tr>';
+            $rowsHtml .= '<tr><td class="age-row" colspan="3">'.h($label).'</td></tr><tr><td class="label"></td><td class="colon">:</td><td>'.$value.'</td></tr>';
             continue;
         }
         $rowsHtml .= '<tr><td class="label">'.h($label).'</td><td class="colon">:</td><td>'.$value.'</td></tr>';
@@ -153,7 +153,7 @@ $rows = [
 $rowsHtml = '';
 foreach ($rows as [$label, $value]) {
     if ($label === $dapodikAgeRow[0]) {
-        $rowsHtml .= '<tr><td class="age-row" colspan="3">'.h($label).'<br>: '.$value.'</td></tr>';
+        $rowsHtml .= '<tr><td class="age-row" colspan="3">'.h($label).'</td></tr><tr><td class="label"></td><td class="colon">:</td><td>'.$value.'</td></tr>';
         continue;
     }
     $rowsHtml .= '<tr><td class="label">'.h($label).'</td><td class="colon">:</td><td>'.$value.'</td></tr>';
