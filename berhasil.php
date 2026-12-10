@@ -9,7 +9,8 @@ $receiptToken = $_GET['token'] ?? '';
 $registration = null;
 if (preg_match('/^P[0-9]{9}$/', $registrationId) === 1 && preg_match('/^[a-f0-9]{64}$/', $receiptToken) === 1) {
     $tokenHash = hash('sha256', $receiptToken);
-    $stmt = mysqli_prepare($conn, 'SELECT p.id_pendaftaran,p.th_ajaran,p.tgl_daftar,p.nm_peserta,p.tgl_lahir,p.jenis_kelamin,p.pendaftar,p.status_ppdb,p.token_bukti,p.tanggal_batas_bayar,p.no_hp_pendaftar,p.kode_unit,'.(ppdb_column_exists($conn, 'tb_pendaftaran', 'tingkat_kelas') ? 'p.tingkat_kelas,' : '').'u.nama_unit FROM tb_pendaftaran p LEFT JOIN tb_unit_pendidikan u ON p.kode_unit=u.kode_unit WHERE p.id_pendaftaran=? LIMIT 1');
+    $phone2Select = ppdb_column_exists($conn, 'tb_cms_unit_profiles', 'phone_2') ? 'pr.phone_2 AS telepon_unit_2' : "'' AS telepon_unit_2";
+    $stmt = mysqli_prepare($conn, 'SELECT p.id_pendaftaran,p.th_ajaran,p.tgl_daftar,p.nm_peserta,p.tgl_lahir,p.jenis_kelamin,p.pendaftar,p.status_ppdb,p.token_bukti,p.tanggal_batas_bayar,p.no_hp_pendaftar,p.kode_unit,'.(ppdb_column_exists($conn, 'tb_pendaftaran', 'tingkat_kelas') ? 'p.tingkat_kelas,' : '').'u.nama_unit,pr.phone AS telepon_unit,'.$phone2Select.' FROM tb_pendaftaran p LEFT JOIN tb_unit_pendidikan u ON p.kode_unit=u.kode_unit LEFT JOIN tb_cms_unit_profiles pr ON pr.kode_unit=p.kode_unit WHERE p.id_pendaftaran=? LIMIT 1');
     mysqli_stmt_bind_param($stmt, 's', $registrationId);
     mysqli_stmt_execute($stmt);
     $registration = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -23,7 +24,18 @@ $dapodikAge = $registration ? ppdb_dapodik_age($registration['tgl_lahir'], $regi
 $adminWhatsAppMessage = $registration
     ? 'Assalamu’alaikum, saya ingin bertanya mengenai pendaftaran ananda '.$registration['nm_peserta'].' dengan kode '.$registration['id_pendaftaran'].'.'
     : 'Assalamu’alaikum, saya ingin bertanya mengenai pendaftaran SPMB Cendekia.';
-$adminWhatsAppUrl = ppdb_admin_whatsapp_url($adminWhatsAppMessage);
+$adminWhatsAppLinks = [];
+if ($registration) {
+    foreach (['telepon_unit', 'telepon_unit_2'] as $key) {
+        $number = ppdb_normalize_whatsapp_number((string) ($registration[$key] ?? ''));
+        if ($number !== '' && !isset($adminWhatsAppLinks[$number])) {
+            $adminWhatsAppLinks[$number] = '<a href="'.h(ppdb_whatsapp_link($number, $adminWhatsAppMessage)).'" target="_blank" rel="noopener noreferrer">'.h(ppdb_display_phone($number)).'</a>';
+        }
+    }
+}
+if (!$adminWhatsAppLinks) {
+    $adminWhatsAppLinks[] = '<a href="'.h(ppdb_admin_whatsapp_url($adminWhatsAppMessage)).'" target="_blank" rel="noopener noreferrer">'.h(ppdb_admin_whatsapp_display()).'</a>';
+}
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 ?>
@@ -152,7 +164,7 @@ header('Referrer-Policy: no-referrer');
             <li class="<?php echo $awaitingApproval ? '' : 'is-current'; ?>"><span>2</span>Tautan via WhatsApp</li>
             <li><span>3</span>Bayar &amp; isi formulir</li>
         </ol>
-        <p class="wa-notice__note">Belum ada pesan dalam 1&times;24 jam? <a href="<?php echo h($adminWhatsAppUrl); ?>" target="_blank" rel="noopener noreferrer">Hubungi admin · <?php echo h(ppdb_admin_whatsapp_display()); ?></a></p>
+        <p class="wa-notice__note">Belum ada pesan dalam 1&times;24 jam? Hubungi admin unit: <?php echo implode(' / ', $adminWhatsAppLinks); ?></p>
         <form method="dialog">
             <button class="deadline-notice__confirm" type="submit" autofocus>Baik, saya akan cek WhatsApp</button>
         </form>
