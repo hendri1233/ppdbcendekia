@@ -295,7 +295,6 @@ header('Referrer-Policy: no-referrer');
                 </div>
             <?php } ?>
 
-            <p class="result-note">Halaman ini memuat token akses pribadi. Jangan bagikan tautannya kepada orang lain. Untuk kembali lagi, buka <a href="lanjutkan-pendaftaran?kode=<?php echo rawurlencode($registration['id_pendaftaran']); ?>">Lanjutkan pendaftaran</a>.</p>
         </section>
     <?php } else { ?>
         <section class="result-panel result-error">
