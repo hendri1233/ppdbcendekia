@@ -304,9 +304,7 @@ function ppdb_registration_admin_whatsapp_links(array $registration): string
 
     $lines = [];
     foreach ($numbers as $number) {
-        $local = '0'.substr($number, 2);
-        $display = trim(chunk_split($local, 4, ' '));
-        $lines[] = $display.': https://wa.me/'.$number;
+        $lines[] = 'https://wa.me/'.$number;
     }
     return implode("\n", $lines);
 }
