@@ -119,7 +119,8 @@ function ppdb_registration_whatsapp_message(array $registration, string $continu
         'Wassalamu’alaikum warahmatullahi wabarakatuh.',
         '',
         $contact['name'],
-        'WhatsApp: '.$contact['display']
+        'WhatsApp admin (ketuk tautan):',
+        ppdb_registration_admin_whatsapp_links($registration)
     );
     return implode("\n", $lines);
 }
@@ -282,6 +283,32 @@ function ppdb_reminder_admin_contact(array $registration): array
         'display' => implode(' / ', $unitPhones),
         'unit' => true,
     ];
+}
+
+/** Nomor admin sebagai tautan WhatsApp langsung untuk pesan konfirmasi registrasi. */
+function ppdb_registration_admin_whatsapp_links(array $registration): string
+{
+    $numbers = [];
+    foreach (['telepon_unit', 'telepon_unit_2'] as $key) {
+        $number = ppdb_normalize_whatsapp_number((string) ($registration[$key] ?? ''));
+        if ($number !== '' && !in_array($number, $numbers, true)) {
+            $numbers[] = $number;
+        }
+    }
+    if (!$numbers) {
+        $number = ppdb_normalize_whatsapp_number(ppdb_admin_whatsapp_display());
+        if ($number !== '') {
+            $numbers[] = $number;
+        }
+    }
+
+    $lines = [];
+    foreach ($numbers as $number) {
+        $local = '0'.substr($number, 2);
+        $display = trim(chunk_split($local, 4, ' '));
+        $lines[] = $display.': https://wa.me/'.$number;
+    }
+    return implode("\n", $lines);
 }
 
 /** Pesan pengingat profesional sesuai tahap yang belum diselesaikan. */
