@@ -70,7 +70,7 @@ if ($registration['status_ppdb'] === 'diterima') {
     $rowsHtml = '';
     foreach ($rows as [$label, $value]) {
         if ($label === $dapodikAgeRow[0]) {
-            $rowsHtml .= '<tr><td class="age-row" colspan="3">Umur ananda terdeteksi<br>berdasarkan Dapodik<br>dari tanggal '.h($dapodikAge['reference_date'] ?? '-').'<br>berumur</td></tr><tr><td class="label">&nbsp;</td><td class="colon">:</td><td>'.$value.'</td></tr>';
+            $rowsHtml .= '<tr><td class="age-row" colspan="3">Umur ananda terdeteksi<br>berdasarkan Dapodik<br>dari tanggal '.h($dapodikAge['reference_date'] ?? '-').'</td></tr><tr><td class="label">berumur</td><td class="colon">:</td><td>'.$value.'</td></tr>';
             continue;
         }
         $rowsHtml .= '<tr><td class="label">'.h($label).'</td><td class="colon">:</td><td>'.$value.'</td></tr>';
@@ -153,7 +153,7 @@ $rows = [
 $rowsHtml = '';
 foreach ($rows as [$label, $value]) {
     if ($label === $dapodikAgeRow[0]) {
-        $rowsHtml .= '<tr><td class="age-row" colspan="3">Umur ananda terdeteksi<br>berdasarkan Dapodik<br>dari tanggal '.h($dapodikAge['reference_date'] ?? '-').'<br>berumur</td></tr><tr><td class="label">&nbsp;</td><td class="colon">:</td><td>'.$value.'</td></tr>';
+        $rowsHtml .= '<tr><td class="age-row" colspan="3">Umur ananda terdeteksi<br>berdasarkan Dapodik<br>dari tanggal '.h($dapodikAge['reference_date'] ?? '-').'</td></tr><tr><td class="label">berumur</td><td class="colon">:</td><td>'.$value.'</td></tr>';
         continue;
     }
     $rowsHtml .= '<tr><td class="label">'.h($label).'</td><td class="colon">:</td><td>'.$value.'</td></tr>';
