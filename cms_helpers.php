@@ -231,7 +231,8 @@ function cms_showcase_items(mysqli $conn, string $type, int $limit = 100, string
 /** Unit pendidikan beserta profil situsnya, urut jenjang. */
 function cms_units(mysqli $conn): array
 {
-    $result = mysqli_query($conn, "SELECT u.kode_unit,u.nama_unit,u.jenjang,u.npsn,u.email,u.alamat,p.tagline,p.description_html,p.photo_path,p.phone
+    $phone2 = ppdb_column_exists($conn, 'tb_cms_unit_profiles', 'phone_2') ? 'p.phone_2' : 'NULL AS phone_2';
+    $result = mysqli_query($conn, "SELECT u.kode_unit,u.nama_unit,u.jenjang,u.npsn,u.email,u.alamat,p.tagline,p.description_html,p.photo_path,p.phone,$phone2
         FROM tb_unit_pendidikan u LEFT JOIN tb_cms_unit_profiles p ON p.kode_unit=u.kode_unit
         ORDER BY FIELD(u.jenjang,'KB','TPA','TK','SD','SMP')");
     return $result ? mysqli_fetch_all($result, MYSQLI_ASSOC) : [];

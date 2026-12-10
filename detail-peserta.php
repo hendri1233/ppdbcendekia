@@ -507,7 +507,8 @@ if ($nextKind !== '') {
     $nextRemaining = (int) ($nextParticipant['sisa'] ?? 0);
 }
 
-$stmt = mysqli_prepare($conn, 'SELECT p.*,u.nama_unit,u.jenjang,pr.phone AS telepon_unit,d.*,c.kuota_internal,c.kuota_eksternal,c.biaya_pendaftaran,c.bank_nama,c.nomor_rekening,c.nama_pemilik_rekening,c.masa_pembayaran_hari,i.nama_sdm,i.unit_kerja FROM tb_pendaftaran p LEFT JOIN tb_unit_pendidikan u ON u.kode_unit=p.kode_unit LEFT JOIN tb_cms_unit_profiles pr ON pr.kode_unit=p.kode_unit LEFT JOIN tb_detail_dapodik d ON d.id_pendaftaran=p.id_pendaftaran LEFT JOIN tb_pengaturan_ppdb c ON c.kode_unit=p.kode_unit AND c.th_ajaran=p.th_ajaran LEFT JOIN tb_undangan_internal i ON i.id=p.undangan_internal_id WHERE p.id_pendaftaran=? LIMIT 1');
+$phone2Select = ppdb_column_exists($conn, 'tb_cms_unit_profiles', 'phone_2') ? 'pr.phone_2 AS telepon_unit_2' : "'' AS telepon_unit_2";
+$stmt = mysqli_prepare($conn, 'SELECT p.*,u.nama_unit,u.jenjang,pr.phone AS telepon_unit,'.$phone2Select.',d.*,c.kuota_internal,c.kuota_eksternal,c.biaya_pendaftaran,c.bank_nama,c.nomor_rekening,c.nama_pemilik_rekening,c.masa_pembayaran_hari,i.nama_sdm,i.unit_kerja FROM tb_pendaftaran p LEFT JOIN tb_unit_pendidikan u ON u.kode_unit=p.kode_unit LEFT JOIN tb_cms_unit_profiles pr ON pr.kode_unit=p.kode_unit LEFT JOIN tb_detail_dapodik d ON d.id_pendaftaran=p.id_pendaftaran LEFT JOIN tb_pengaturan_ppdb c ON c.kode_unit=p.kode_unit AND c.th_ajaran=p.th_ajaran LEFT JOIN tb_undangan_internal i ON i.id=p.undangan_internal_id WHERE p.id_pendaftaran=? LIMIT 1');
 mysqli_stmt_bind_param($stmt, 's', $registrationId);
 mysqli_stmt_execute($stmt);
 $participantResult = mysqli_stmt_get_result($stmt);

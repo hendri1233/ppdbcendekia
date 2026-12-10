@@ -136,7 +136,8 @@ function ppdb_send_registration_whatsapp(mysqli $conn, string $registrationId): 
         return ['ok' => false, 'error' => 'Wablas belum diatur.', 'phone' => ''];
     }
     try {
-        $stmt = mysqli_prepare($conn, 'SELECT p.id_pendaftaran,p.kode_unit,p.nm_peserta,p.th_ajaran,p.no_hp_pendaftar,p.tanggal_batas_bayar,p.token_bukti,u.nama_unit,(SELECT pr.phone FROM tb_cms_unit_profiles pr WHERE pr.kode_unit=p.kode_unit LIMIT 1) AS telepon_unit,q.biaya_pendaftaran FROM tb_pendaftaran p LEFT JOIN tb_unit_pendidikan u ON u.kode_unit=p.kode_unit LEFT JOIN tb_pengaturan_ppdb q ON q.kode_unit=p.kode_unit AND q.th_ajaran=p.th_ajaran WHERE p.id_pendaftaran=? LIMIT 1');
+        $phone2Select = ppdb_column_exists($conn, 'tb_cms_unit_profiles', 'phone_2') ? '(SELECT pr.phone_2 FROM tb_cms_unit_profiles pr WHERE pr.kode_unit=p.kode_unit LIMIT 1) AS telepon_unit_2' : "'' AS telepon_unit_2";
+        $stmt = mysqli_prepare($conn, 'SELECT p.id_pendaftaran,p.kode_unit,p.nm_peserta,p.th_ajaran,p.no_hp_pendaftar,p.tanggal_batas_bayar,p.token_bukti,u.nama_unit,(SELECT pr.phone FROM tb_cms_unit_profiles pr WHERE pr.kode_unit=p.kode_unit LIMIT 1) AS telepon_unit,'.$phone2Select.',q.biaya_pendaftaran FROM tb_pendaftaran p LEFT JOIN tb_unit_pendidikan u ON u.kode_unit=p.kode_unit LEFT JOIN tb_pengaturan_ppdb q ON q.kode_unit=p.kode_unit AND q.th_ajaran=p.th_ajaran WHERE p.id_pendaftaran=? LIMIT 1');
         mysqli_stmt_bind_param($stmt, 's', $registrationId);
         mysqli_stmt_execute($stmt);
         $registration = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -266,14 +267,19 @@ function ppdb_reminder_unavailable_note(array $registration): string
  */
 function ppdb_reminder_admin_contact(array $registration): array
 {
-    $unitPhone = ppdb_normalize_whatsapp_number((string) ($registration['telepon_unit'] ?? ''));
-    if ($unitPhone === '') {
+    $unitPhones = [];
+    foreach (['telepon_unit', 'telepon_unit_2'] as $key) {
+        $number = ppdb_normalize_whatsapp_number((string) ($registration[$key] ?? ''));
+        if ($number !== '' && !in_array($number, $unitPhones, true)) {
+            $unitPhones[] = trim(chunk_split('0'.substr($number, 2), 4, ' '));
+        }
+    }
+    if (!$unitPhones) {
         return ['name' => 'Admin SPMB Yayasan Wakaf Cendekia Takengon', 'display' => ppdb_admin_whatsapp_display(), 'unit' => false];
     }
-    $local = '0'.substr($unitPhone, 2);
     return [
         'name' => 'Admin SPMB '.ppdb_unit_display_name((string) ($registration['nama_unit'] ?? '')),
-        'display' => trim(chunk_split($local, 4, ' ')),
+        'display' => implode(' / ', $unitPhones),
         'unit' => true,
     ];
 }

@@ -12,7 +12,8 @@ if (!preg_match('/^P[0-9]{9}$/', $registrationId)) {
 
 $tokenIsValid = preg_match('/^[a-f0-9]{64}$/', $receiptToken) === 1;
 $tokenHash = $tokenIsValid ? hash('sha256', $receiptToken) : '';
-$stmt = mysqli_prepare($conn, 'SELECT p.id_pendaftaran, p.th_ajaran, p.tgl_daftar, p.pendaftar, p.nm_peserta, p.tmp_lahir, p.tgl_lahir, p.jenis_kelamin, p.jalur_pendaftaran, p.status_ppdb, p.status_pembayaran, p.data_diperiksa_pada, '.(ppdb_column_exists($conn, 'tb_pendaftaran', 'tingkat_kelas') ? 'p.tingkat_kelas, ' : '').(ppdb_column_exists($conn, 'tb_pendaftaran', 'jalur_seleksi') ? 'p.jalur_seleksi, ' : '').'u.nama_unit, u.jenjang, u.npsn, u.email AS email_unit, pr.phone AS telepon_unit, g.link_grup, p.token_bukti, p.token_whatsapp, p.token_formulir FROM tb_pendaftaran p LEFT JOIN tb_unit_pendidikan u ON p.kode_unit = u.kode_unit LEFT JOIN tb_unit_whatsapp_groups g ON g.kode_unit = p.kode_unit LEFT JOIN tb_cms_unit_profiles pr ON pr.kode_unit = p.kode_unit WHERE p.id_pendaftaran = ? LIMIT 1');
+$phone2Select = ppdb_column_exists($conn, 'tb_cms_unit_profiles', 'phone_2') ? 'pr.phone_2 AS telepon_unit_2' : "'' AS telepon_unit_2";
+$stmt = mysqli_prepare($conn, 'SELECT p.id_pendaftaran, p.th_ajaran, p.tgl_daftar, p.pendaftar, p.nm_peserta, p.tmp_lahir, p.tgl_lahir, p.jenis_kelamin, p.jalur_pendaftaran, p.status_ppdb, p.status_pembayaran, p.data_diperiksa_pada, '.(ppdb_column_exists($conn, 'tb_pendaftaran', 'tingkat_kelas') ? 'p.tingkat_kelas, ' : '').(ppdb_column_exists($conn, 'tb_pendaftaran', 'jalur_seleksi') ? 'p.jalur_seleksi, ' : '').'u.nama_unit, u.jenjang, u.npsn, u.email AS email_unit, pr.phone AS telepon_unit, '.$phone2Select.', g.link_grup, p.token_bukti, p.token_whatsapp, p.token_formulir FROM tb_pendaftaran p LEFT JOIN tb_unit_pendidikan u ON p.kode_unit = u.kode_unit LEFT JOIN tb_unit_whatsapp_groups g ON g.kode_unit = p.kode_unit LEFT JOIN tb_cms_unit_profiles pr ON pr.kode_unit = p.kode_unit WHERE p.id_pendaftaran = ? LIMIT 1');
 mysqli_stmt_bind_param($stmt, 's', $registrationId);
 mysqli_stmt_execute($stmt);
 $registration = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -27,7 +28,8 @@ if (!$registration || (!$tokenAuthorized && !$adminAuthorized)) {
 }
 
 // Kop memakai nomor admin unit dari Profil unit; bila belum diisi memakai nomor yayasan.
-$unitAdminPhone = trim((string) ($registration['telepon_unit'] ?? '')) ?: ppdb_admin_whatsapp_display();
+$unitAdminPhones = array_values(array_unique(array_filter([trim((string) ($registration['telepon_unit'] ?? '')), trim((string) ($registration['telepon_unit_2'] ?? ''))])));
+$unitAdminPhone = $unitAdminPhones ? implode(' / ', $unitAdminPhones) : ppdb_admin_whatsapp_display();
 
 if ($registration['status_ppdb'] === 'diterima') {
     $watermarkTag = cetak_image(__DIR__.'/img/logo-pdf.jpg', 'watermark');

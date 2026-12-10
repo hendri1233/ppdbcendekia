@@ -21,14 +21,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $tagline = cms_post_text('tagline', 200);
         $phone = cms_post_text('phone', 30);
-        if ($phone !== '' && !preg_match('/^[0-9 +().-]{6,30}$/', $phone)) {
+        $phone2 = cms_post_text('phone_2', 30);
+        if (($phone !== '' && !preg_match('/^[0-9 +().-]{6,30}$/', $phone)) || ($phone2 !== '' && !preg_match('/^[0-9 +().-]{6,30}$/', $phone2))) {
             throw new RuntimeException('Nomor telepon hanya boleh berisi angka, spasi, +, (, ), titik, atau tanda hubung.');
         }
         $description = ppdb_sanitize_rich_text((string) ($_POST['description_html'] ?? ''));
         $photo = cms_process_image_field('photo', $current['photo_path'] ?? null, 'unit', 1600);
-        $stmt = mysqli_prepare($conn, 'INSERT INTO tb_cms_unit_profiles (kode_unit,tagline,description_html,photo_path,phone) VALUES (?,?,?,?,?)
-            ON DUPLICATE KEY UPDATE tagline=VALUES(tagline),description_html=VALUES(description_html),photo_path=VALUES(photo_path),phone=VALUES(phone)');
-        mysqli_stmt_bind_param($stmt, 'sssss', $code, $tagline, $description, $photo, $phone);
+        $stmt = mysqli_prepare($conn, 'INSERT INTO tb_cms_unit_profiles (kode_unit,tagline,description_html,photo_path,phone,phone_2) VALUES (?,?,?,?,?,?)
+            ON DUPLICATE KEY UPDATE tagline=VALUES(tagline),description_html=VALUES(description_html),photo_path=VALUES(photo_path),phone=VALUES(phone),phone_2=VALUES(phone_2)');
+        mysqli_stmt_bind_param($stmt, 'ssssss', $code, $tagline, $description, $photo, $phone, $phone2);
         mysqli_stmt_execute($stmt);
         cms_flash('success', 'Profil '.ppdb_unit_display_name($current['nama_unit']).' disimpan.');
         cms_redirect('cms-unit.php?kode='.rawurlencode($code));
@@ -76,7 +77,8 @@ require 'admin_header.php';
                 <div class="cms-split">
                     <div class="cms-grid">
                         <div class="cms-field cms-field--wide"><label class="cms-label" for="unit-tagline">Ringkasan satu kalimat</label><input id="unit-tagline" name="tagline" value="<?php echo h($unit['tagline']); ?>" maxlength="200"><span class="cms-hint">Tampil di kartu unit pada beranda dan di bawah judul halaman unit.</span></div>
-                        <div class="cms-field"><label class="cms-label" for="unit-phone">Nomor WhatsApp admin unit</label><input id="unit-phone" name="phone" value="<?php echo h($unit['phone']); ?>" maxlength="30" inputmode="tel"><span class="cms-hint">Tercetak pada PDF bukti pendaftaran dan surat keterangan pendaftaran unit ini. Tidak tampil di situs.</span></div>
+                        <div class="cms-field"><label class="cms-label" for="unit-phone">Nomor WhatsApp admin unit 1</label><input id="unit-phone" name="phone" value="<?php echo h($unit['phone']); ?>" maxlength="30" inputmode="tel"></div>
+                        <div class="cms-field"><label class="cms-label" for="unit-phone-2">Nomor WhatsApp admin unit 2 (opsional)</label><input id="unit-phone-2" name="phone_2" value="<?php echo h($unit['phone_2'] ?? ''); ?>" maxlength="30" inputmode="tel"><span class="cms-hint">Nomor admin unit tercetak pada PDF bukti dan surat keterangan, serta dicantumkan di pesan WhatsApp pendaftaran.</span></div>
                         <?php echo cms_rich_editor('description_html', $unit['description_html'], 'Uraian profil unit', 'Program unggulan, kegiatan, dan informasi yang diverifikasi sekolah.'); ?>
                     </div>
                     <?php echo cms_image_field('photo', $unit['photo_path'], 'Foto unit', 'Boleh potret atau lanskap; gambar tampil utuh tanpa terpotong. JPG, PNG, atau WebP, maks. 6 MB.'); ?>
