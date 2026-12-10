@@ -129,11 +129,6 @@ header('Referrer-Policy: no-referrer');
                     <p class="acceptance-note">Bukti transfer Anda masih diperiksa panitia. Penerimaan ditinjau kembali bila bukti tersebut tidak sah.</p>
                 <?php } ?>
 
-                <h2 class="acceptance-heading">Langkah berikutnya</h2>
-                <ol class="next-steps" aria-label="Langkah berikutnya">
-                    <li><span aria-hidden="true">1</span><div><strong>Gabung grup WhatsApp unit <em class="step-flag<?php echo $groupOpened ? ' is-done' : ''; ?>" data-group-flag><?php echo $groupOpened ? 'Sudah dibuka' : 'Wajib'; ?></em></strong><small>Seluruh informasi lanjutan dari sekolah (jadwal, daftar ulang, perlengkapan) hanya disampaikan melalui grup.</small></div></li>
-                    <li><span aria-hidden="true">2</span><div><strong>Simpan surat keterangan pendaftaran</strong><small>Unduh PDF, baca ketentuan dan tata tertibnya, lalu simpan sebagai bukti ananda telah terdaftar.</small></div></li>
-                </ol>
                 <h2 class="acceptance-heading">Data peserta didik</h2>
             <?php } else { ?>
             <div class="status-head status-head--<?php echo h($statusInfo['tone']); ?>">
