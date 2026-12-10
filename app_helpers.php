@@ -552,8 +552,8 @@ function ppdb_dapodik_age(?string $birthDate, ?string $academicYear): ?array
     }
 
     $birth = DateTimeImmutable::createFromFormat('!Y-m-d', $birthDate);
-    $cutoff = DateTimeImmutable::createFromFormat('!Y-m-d', $matches[1].'-06-30');
-    if (!$birth || !$cutoff || $birth->format('Y-m-d') !== $birthDate || $cutoff->format('Y-m-d') !== $matches[1].'-06-30') {
+    $cutoff = DateTimeImmutable::createFromFormat('!Y-m-d', $matches[1].'-07-01');
+    if (!$birth || !$cutoff || $birth->format('Y-m-d') !== $birthDate || $cutoff->format('Y-m-d') !== $matches[1].'-07-01') {
         return null;
     }
 
