@@ -259,6 +259,7 @@ function formulir_data_sections(): array
             'title' => 'Kuesioner',
             'description' => 'Membantu guru mengenal kebutuhan dan potensi ananda sejak awal.',
             'fields' => [
+                ['name' => 'nominal_uang_jajan_harian', 'label' => 'Nominal (Uang) jajan yang diberikan kepada ananda dalam sehari?', 'type' => 'text', 'maxlength' => 15, 'inputmode' => 'numeric', 'pattern' => '[0-9]+', 'placeholder' => 'Contoh: 10000', 'hint' => 'Tulis angka rupiah saja, tanpa Rp dan titik.', 'store' => 'detail', 'migrasi' => '045'],
                 ['name' => 'kecerdasan_menonjol', 'label' => 'Kecerdasan / gaya belajar yang paling menonjol', 'type' => 'select', 'wide' => true, 'store' => 'detail', 'image' => ['src' => 'img/gaya-belajar.png', 'alt' => 'Ilustrasi tiga gaya belajar: visual, auditori, dan kinestetik', 'width' => 820, 'height' => 509], 'options' => [
                     'Visual' => 'Visual — cepat menangkap warna, bentuk, arah, dan ruang',
                     'Auditori' => 'Auditori — lebih mudah memahami dengan mendengarkan',
