@@ -348,7 +348,11 @@ require 'admin_header.php';
                             <td data-label="Jalur"><?php echo $row['jalur_pendaftaran'] === 'internal' ? 'Internal · SDM' : 'Eksternal · umum'; ?></td>
                             <td data-label="Tahun"><?php echo h($row['th_ajaran']); ?></td>
                             <td data-label="Status"><span class="status-pill tone-<?php echo h($meta['tone']); ?>"><?php echo h($meta['label']); ?></span><?php if ($row['status_pembayaran'] === 'menunggu_verifikasi') { ?><small class="cell-sub">Bukti transfer belum diperiksa</small><?php } elseif ($row['status_pembayaran'] === 'ditolak' && $row['status_ppdb'] === 'formulir_terisi') { ?><small class="cell-sub">Menunggu bukti transfer baru</small><?php } ?></td>
-                            <td data-label="Tanggal"><?php echo h(date('d-m-Y H:i:s', strtotime($row['waktu_daftar'] ?: $row['tgl_daftar']))); ?></td>
+                            <?php
+                            // waktu_daftar tersimpan dalam UTC; tampilkan sebagai WIB.
+                            $registeredAt = new DateTimeImmutable((string) ($row['waktu_daftar'] ?: $row['tgl_daftar']), new DateTimeZone('UTC'));
+                            ?>
+                            <td data-label="Tanggal"><?php echo h($registeredAt->setTimezone(new DateTimeZone('Asia/Jakarta'))->format('d-m-Y H:i:s')); ?> WIB</td>
                             <td data-label="Aksi">
                                 <div class="table-actions">
                                     <a class="table-action" href="detail-peserta.php?id=<?php echo rawurlencode($row['id_pendaftaran']); ?>&amp;kembali=<?php echo rawurlencode(with_query([])); ?>">Detail</a>
