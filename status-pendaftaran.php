@@ -11,7 +11,10 @@ $tokenIsValid = preg_match('/^P[0-9]{9}$/', $registrationId) === 1 && preg_match
 if ($tokenIsValid) {
     $tokenHash = hash('sha256', $receiptToken);
     $groupClickColumn = ppdb_column_exists($conn, 'tb_pendaftaran', 'grup_diklik_pada') ? 'p.grup_diklik_pada' : 'NULL AS grup_diklik_pada';
-    $stmt = mysqli_prepare($conn, 'SELECT '.$groupClickColumn.',p.id_pendaftaran,p.kode_unit,p.nm_peserta,p.tgl_lahir,p.jenis_kelamin,p.pendaftar,p.no_hp_pendaftar,p.no_hp_ayah,p.no_hp_ibu,p.th_ajaran,p.tgl_daftar,p.waktu_daftar,p.status_ppdb,p.status_data,p.status_pembayaran,p.revisi_dibuka,p.tanggal_batas_bayar,p.alamat,p.data_diperiksa_pada,u.nama_unit,u.jenjang,g.link_grup,q.biaya_pendaftaran,q.nomor_rekening,q.nama_pemilik_rekening,q.masa_pembayaran_hari,b.status_verifikasi AS status_bukti,b.catatan_admin AS catatan_bukti,b.diunggah_pada,b.nomor_referensi FROM tb_pendaftaran p LEFT JOIN tb_unit_pendidikan u ON u.kode_unit=p.kode_unit LEFT JOIN tb_unit_whatsapp_groups g ON g.kode_unit=p.kode_unit LEFT JOIN tb_pengaturan_ppdb q ON q.kode_unit=p.kode_unit AND q.th_ajaran=p.th_ajaran LEFT JOIN tb_bukti_pembayaran b ON b.id=(SELECT MAX(b2.id) FROM tb_bukti_pembayaran b2 WHERE b2.id_pendaftaran=p.id_pendaftaran) WHERE p.id_pendaftaran=? AND (p.token_bukti=? OR p.token_whatsapp=? OR p.token_formulir=?) LIMIT 1');
+    $unitPhoneSelect = ppdb_table_exists($conn, 'tb_cms_unit_profiles')
+        ? 'pr.phone AS telepon_unit,'.(ppdb_column_exists($conn, 'tb_cms_unit_profiles', 'phone_2') ? 'pr.phone_2' : "''").' AS telepon_unit_2'
+        : "'' AS telepon_unit,'' AS telepon_unit_2";
+    $stmt = mysqli_prepare($conn, 'SELECT '.$groupClickColumn.',p.id_pendaftaran,p.kode_unit,p.nm_peserta,p.tgl_lahir,p.jenis_kelamin,p.pendaftar,p.no_hp_pendaftar,p.no_hp_ayah,p.no_hp_ibu,p.th_ajaran,p.tgl_daftar,p.waktu_daftar,p.status_ppdb,p.status_data,p.status_pembayaran,p.revisi_dibuka,p.tanggal_batas_bayar,p.alamat,p.data_diperiksa_pada,u.nama_unit,u.jenjang,g.link_grup,q.biaya_pendaftaran,q.nomor_rekening,q.nama_pemilik_rekening,q.masa_pembayaran_hari,b.status_verifikasi AS status_bukti,b.catatan_admin AS catatan_bukti,b.diunggah_pada,b.nomor_referensi,'.$unitPhoneSelect.' FROM tb_pendaftaran p LEFT JOIN tb_unit_pendidikan u ON u.kode_unit=p.kode_unit LEFT JOIN tb_cms_unit_profiles pr ON pr.kode_unit=p.kode_unit LEFT JOIN tb_unit_whatsapp_groups g ON g.kode_unit=p.kode_unit LEFT JOIN tb_pengaturan_ppdb q ON q.kode_unit=p.kode_unit AND q.th_ajaran=p.th_ajaran LEFT JOIN tb_bukti_pembayaran b ON b.id=(SELECT MAX(b2.id) FROM tb_bukti_pembayaran b2 WHERE b2.id_pendaftaran=p.id_pendaftaran) WHERE p.id_pendaftaran=? AND (p.token_bukti=? OR p.token_whatsapp=? OR p.token_formulir=?) LIMIT 1');
     mysqli_stmt_bind_param($stmt, 'ssss', $registrationId, $tokenHash, $tokenHash, $tokenHash);
     mysqli_stmt_execute($stmt);
     $registration = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -268,7 +271,10 @@ header('Referrer-Policy: no-referrer');
             <?php } elseif ($panel === 'formulir' && $formExpired) { ?>
                 <div class="payment-guidance is-warning">
                     <strong>Ananda dinyatakan gugur</strong>
-                    <span>Formulir lengkap belum dikirim sampai batas pengisian <?php echo h(ppdb_format_datetime_id($formWindow['batas'])); ?>. Hubungi panitia SPMB melalui WhatsApp <?php echo h(ppdb_admin_whatsapp_display()); ?> bila memerlukan penjelasan.</span>
+                    <span>Formulir lengkap belum dikirim sampai batas pengisian <?php echo h(ppdb_format_datetime_id($formWindow['batas'])); ?>. Hubungi panitia SPMB melalui WhatsApp
+                        <?php $unitPhoneLinks = []; foreach (['telepon_unit', 'telepon_unit_2'] as $phoneKey) { $phone = trim((string) ($registration[$phoneKey] ?? '')); $phoneNumber = ppdb_normalize_whatsapp_number($phone); if ($phoneNumber !== '') { $unitPhoneLinks[$phoneNumber] = ppdb_display_phone($phone); } } ?>
+                        <?php if ($unitPhoneLinks) { $phoneLinks = []; foreach ($unitPhoneLinks as $phoneNumber => $phoneDisplay) { $phoneLinks[] = '<a href="https://wa.me/'.h($phoneNumber).'" target="_blank" rel="noopener">'.h($phoneDisplay).'</a>'; } echo implode(' / ', $phoneLinks); } else { echo h(ppdb_admin_whatsapp_display()); } ?>
+                        bila memerlukan penjelasan.</span>
                 </div>
             <?php } elseif ($panel === 'formulir') { ?>
                 <div class="payment-guidance">
